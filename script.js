@@ -104,12 +104,21 @@ function showPage(id){
 
 /* Donut helper */
 function macro(id,value){
+  const P = window.APP_PALETTE || {};
+  const color = {carbChart:P.mango, proteinChart:P.cinnamon, fatChart:P.avocado}[id] || "#2A1D14";
   return new Chart(document.getElementById(id),{
     type:'doughnut',
-    data:{datasets:[{data:[value,100-value]}]},
+    data:{datasets:[{
+      data:[value,100-value],
+      backgroundColor:[color, P.track || "#F5EDE0"],
+      borderRadius:20,
+      borderWidth:0
+    }]},
     options:{
-      plugins:{legend:{display:false}},
-      cutout:'70%'
+      responsive:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      cutout:'76%',
+      animation:{animateRotate:true}
     }
   });
 }
@@ -132,11 +141,32 @@ const weightChartObj = new Chart(weightChart,{
     labels:[],
     datasets:[{
       data:[],
-      borderColor:'orange',
-      tension:0.4
+      borderColor:'#CC4224',
+      borderWidth:3,
+      tension:0.4,
+      fill:true,
+      backgroundColor:(c)=>{
+        const {ctx, chartArea} = c.chart;
+        if(!chartArea) return 'rgba(204,66,36,.1)';
+        const g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        g.addColorStop(0,'rgba(204,66,36,.22)');
+        g.addColorStop(1,'rgba(204,66,36,0)');
+        return g;
+      },
+      pointBackgroundColor:'#FFFDF8',
+      pointBorderColor:'#CC4224',
+      pointBorderWidth:2,
+      pointRadius:4,
+      pointHoverRadius:6
     }]
   },
-  options:{plugins:{legend:{display:false}}}
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false}},
+      y:{grid:{color:'#F0E6D8'},border:{display:false}}
+    }
+  }
 });
 
 // โหลดประวัติเดิม
@@ -679,7 +709,7 @@ function updateStreakUI(){
 
   const el = document.getElementById("streakNow");
 
-  el.innerText = `🔥 ${current} วัน`;
+  el.innerText = `${current} วัน`;
 
   // ⭐ ทำให้เด้ง
   el.classList.remove("streak-pop");
@@ -1171,6 +1201,8 @@ function closeCamera(){
 
 function openGallery(){
 
+  document.getElementById("quickMenu").style.display = "none";
+
   const input = document.getElementById("galleryInput");
 
   input.value="";
@@ -1284,10 +1316,10 @@ async function analyzeFood(image){
       <b>เลือกมื้ออาหาร</b>
     </div>
 
-      <button class="save-btn" onclick="saveMeal('breakfast')">🍳 อาหารเช้า</button>
-      <button class="save-btn" onclick="saveMeal('lunch')">🍛 อาหารกลางวัน</button>
-      <button class="save-btn" onclick="saveMeal('dinner')">🍝 อาหารเย็น</button>
-      <button class="save-btn" onclick="saveMeal('snack')">🍪 อาหารว่าง</button>
+      <button class="save-btn" onclick="saveMeal('breakfast')">อาหารเช้า</button>
+      <button class="save-btn" onclick="saveMeal('lunch')">อาหารกลางวัน</button>
+      <button class="save-btn" onclick="saveMeal('dinner')">อาหารเย็น</button>
+      <button class="save-btn" onclick="saveMeal('snack')">อาหารว่าง</button>
 
     </div>
     
@@ -1407,74 +1439,64 @@ function closeAI(){
 
 }
 
-function openAI(){
-
-  const menu = document.getElementById("quickMenu");
-  const ai = document.getElementById("aiPage");
-
-  menu.style.display = "none";
-  ai.style.display = "flex";
-
-}
-
 /* ==========================
    AI CHAT SYSTEM
 ========================== */
+
+function escapeHTML(t){
+  return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let aiBusy = false;
 
 async function sendAI(){
 
   const input = document.getElementById("aiInput");
   const chat = document.getElementById("aiChat");
+  const suggest = document.getElementById("aiSuggest");
 
   const message = input.value.trim();
 
-  if(message === "") return;
+  if(message === "" || aiBusy) return;
+  aiBusy = true;
+  if(suggest) suggest.classList.add("hide");
 
-  // แสดงข้อความผู้ใช้
-  chat.innerHTML += `
-  <div class="ai-msg" style="margin-left:auto;background:#000;color:#fff">
-    ${message}
-  </div>
-  `;
+  // แสดงข้อความผู้ใช้ (escape กันการแทรก HTML)
+  chat.insertAdjacentHTML("beforeend",
+    `<div class="ai-msg user">${escapeHTML(message)}</div>`);
 
   input.value = "";
+
+  // จุดกำลังพิมพ์
+  const typing = document.createElement("div");
+  typing.className = "ai-msg ai ai-typing";
+  typing.innerHTML = "<i></i><i></i><i></i>";
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  let html;
 
   try{
 
     const res = await fetch("api/ai",{
-
       method:"POST",
-
-      headers:{
-        "Content-Type":"application/json"
-      },
-
-      body: JSON.stringify({
-        message: message
-      })
-
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ message: message })
     });
 
     const data = await res.json();
-
-    // แสดงคำตอบ AI
-    chat.innerHTML += `
-    <div class="ai-msg">
-    ${marked.parse(data.reply)}
-    </div>
-    `;
-
-    chat.scrollTop = chat.scrollHeight;
+    html = (window.marked ? marked.parse(data.reply || "") : escapeHTML(data.reply || ""));
 
   }catch(err){
 
-    chat.innerHTML += `
-    <div class="ai-msg">
-      AI server ยังไม่เปิด
-    </div>
-    `;
+    html = "ติดต่อ AI server ไม่ได้ ลองตรวจว่าเปิด start.bat อยู่";
 
   }
+
+  typing.remove();
+  chat.insertAdjacentHTML("beforeend", `<div class="ai-msg ai">${html}</div>`);
+  chat.scrollTop = chat.scrollHeight;
+  aiBusy = false;
 
 }
 
@@ -1494,20 +1516,6 @@ aiInput.addEventListener("keydown", function(e){
 });
 
 
-
-function confirmDate(){
-
-  const date = document.getElementById("calendarInput").value;
-
-  if(!date) return;
-
-  loadWaterByDate(date);
-  updateFoodSummary();
-
-  closeCalendar();
-}
-
-let pickedDate = null;
 
 function openCalendar(){
 
@@ -1534,14 +1542,7 @@ function openCalendar(){
   }).open();
 }
 
-function confirmDate(){
 
-  if(!pickedDate) return;
-
-  loadWaterByDate(pickedDate);
-
-  closeCalendar();
-}
 
 function formatThaiDate(dateStr){
 
@@ -1680,39 +1681,6 @@ function syncCupsFromWater(){
 
 generateCups();
 
-function saveFood(){
-
-  const name = document.getElementById("foodName").value;
-  const cal = Number(document.getElementById("foodCal").value);
-  const carb = Number(document.getElementById("foodCarb").value);
-  const protein = Number(document.getElementById("foodProtein").value);
-  const fat = Number(document.getElementById("foodFat").value);
-
-  if(!name){
-    alert("กรอกชื่ออาหารก่อน");
-    return;
-  }
-
-  // 🔥 เพิ่มค่าเข้า dashboard
-  foodCalories += cal;
-  carbNow += carb;
-  proteinNow += protein;
-  fatNow += fat;
-
-  updateCalorieRing();
-  updateMacros();
-
-  // ⭐ reset input
-  document.getElementById("foodName").value = "";
-  document.getElementById("foodCal").value = "";
-  document.getElementById("foodCarb").value = "";
-  document.getElementById("foodProtein").value = "";
-  document.getElementById("foodFat").value = "";
-
-  // กลับหน้า dashboard
-  showPage("dashboard");
-}
-
 function updateMacros(){
 
   carbChartObj.data.datasets[0].data =
@@ -1737,37 +1705,46 @@ function updateMacros(){
 }
 
 function saveFood(){
-  alert("บันทึกแล้ว"); // ทดสอบก่อน
-}
 
-
-function openFoodPage(){
-  document.getElementById("foodFullPage").style.display = "flex";
-}
-
-function closeFoodPage(){
-  document.getElementById("foodFullPage").style.display = "none";
-}
-
-function saveFood(){
-
+  const name = document.getElementById("foodName").value.trim();
+  const amount = Number(document.getElementById("foodAmount").value) || 1;
+  const unit = document.getElementById("foodUnit").value;
   const cal = Number(document.getElementById("foodCal").value) || 0;
   const carb = Number(document.getElementById("foodCarb").value) || 0;
   const protein = Number(document.getElementById("foodProtein").value) || 0;
   const fat = Number(document.getElementById("foodFat").value) || 0;
 
-  foodCalories += cal;
-  carbNow += carb;
-  proteinNow += protein;
-  fatNow += fat;
+  if(!name){
+    alert("กรอกชื่ออาหารก่อน");
+    document.getElementById("foodName").focus();
+    return;
+  }
 
-  updateCalorieRing();
-  updateMacros();
+  // เลือกมื้อตามเวลาปัจจุบัน
+  const h = new Date().getHours();
+  const meal = h < 10 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snack";
+  const mealName = {breakfast:"อาหารเช้า", lunch:"อาหารกลางวัน", dinner:"อาหารเย็น", snack:"อาหารว่าง"}[meal];
+
+  const meals = getFoodData(selectedDate);
+  meals[meal].push({
+    food_name: name, amount, unit,
+    calories: cal, carbs: carb, protein, fat
+  });
+  localStorage.setItem("meals_" + selectedDate, JSON.stringify(meals));
+
+  recordFood();
+  updateStreakUI();
+  updateFoodSummary();
+
+  ["foodName","foodAmount","foodCal","foodCarb","foodProtein","foodFat"]
+    .forEach(id => document.getElementById(id).value = "");
 
   closeFoodPage();
+  if(window.showToast) showToast(`บันทึก "${name}" ใน${mealName}แล้ว`, "utensils");
 }
 
 function openFoodPage(){
+  document.getElementById("quickMenu").style.display = "none";
   document.getElementById("foodFullPage").style.display = "flex";
 }
 
@@ -1882,14 +1859,16 @@ function updateInsightsChart(){
       labels:['แคลอรี่','คาร์บ','โปรตีน','ไขมัน'],
       datasets:[{
         data:[foodCalories, carbNow, proteinNow, fatNow],
-        backgroundColor:['#ff9800','#4caf50','#2196f3','#f44336'],
-        borderRadius:8
+        backgroundColor:['#CC4224','#E3A01A','#9A5B36','#6F8F2E'],
+        borderRadius:10,
+        borderSkipped:false,
+        maxBarThickness:46
       }]
     },
     options:{
       responsive:true,
       plugins:{legend:{display:false}},
-      scales:{y:{beginAtZero:true}}
+      scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#F0E6D8'},border:{display:false}}}
     }
   });
 }
