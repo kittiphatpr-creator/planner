@@ -1,0 +1,22 @@
+# Render Blueprint — สร้าง web service จาก repo นี้
+# ค่า secret (OPENROUTER_API_KEY, MONGODB_URI) ใส่ในหน้า Render ตอนสร้าง ไม่ต้องใส่ในไฟล์นี้
+services:
+  - type: web
+    name: ai-meal-planner
+    runtime: node
+    plan: free
+    branch: dev
+    buildCommand: npm ci && node tools/get-images.js
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

@@ -8,19 +8,24 @@
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const PALETTE = {
-    tomato: "#CC4224", mango: "#E3A01A", cinnamon: "#9A5B36",
-    avocado: "#6F8F2E", water: "#2A87A3", ink: "#2A1D14",
-    ink2: "#6A5544", line: "#E9DDCB", track: "#F5EDE0"
+    accent: "#2F9E5B", mango: "#E8A317", cinnamon: "#E0663A",
+    avocado: "#3E8ED0", water: "#3AA6B9", ink: "#1F2A24",
+    ink2: "#4A5650", line: "#E3E8E1", track: "#F1F4EF"
   };
   window.APP_PALETTE = PALETTE;
 
+  /* รูปอาหารใน img/ — ถ้าโหลดได้ค่อยใช้รูปแทนไอคอนในรายการมื้อ */
+  const probe = new Image();
+  probe.onload = () => document.documentElement.classList.add("imgs-ok");
+  probe.src = "/img/breakfast.jpg";
+
   /* ---------- Chart.js theme (must run before script.js builds charts) ---------- */
   if (window.Chart) {
-    Chart.defaults.font.family = '"Plex Looped","IBM Plex Sans Thai Looped",system-ui,sans-serif';
+    Chart.defaults.font.family = '"Plex Thai","IBM Plex Sans Thai",system-ui,sans-serif';
     Chart.defaults.font.size = 12;
     Chart.defaults.color = PALETTE.ink2;
     Chart.defaults.borderColor = PALETTE.line;
-    Chart.defaults.animation.duration = reduceMotion ? 0 : 900;
+    Chart.defaults.animation.duration = reduceMotion ? 0 : 500;
     Chart.defaults.animation.easing = "easeOutQuart";
     Chart.defaults.plugins.tooltip.backgroundColor = PALETTE.ink;
     Chart.defaults.plugins.tooltip.padding = 10;
@@ -102,61 +107,6 @@
   }
   window.showToast = toast;
 
-  /* ---------- Confetti (authored: little food-coloured pieces) ---------- */
-  function confetti(originX, originY) {
-    if (reduceMotion) return;
-    const c = document.createElement("canvas");
-    c.className = "confetti";
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
-    document.body.appendChild(c);
-    const ctx = c.getContext("2d");
-    ctx.scale(dpr, dpr);
-    const colors = [PALETTE.tomato, PALETTE.mango, PALETTE.avocado, PALETTE.water, "#F5A04A", "#FFD9A0"];
-    const ox = originX ?? innerWidth / 2, oy = originY ?? innerHeight / 3;
-    const parts = Array.from({ length: 140 }, () => {
-      const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9;
-      return {
-        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6,
-        r: 3 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - .5) * .3,
-        c: colors[(Math.random() * colors.length) | 0], shape: Math.random() < .5 ? 0 : 1
-      };
-    });
-    const t0 = performance.now();
-    (function frame(now) {
-      const life = (now - t0) / 2400;
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      for (const p of parts) {
-        p.vy += .32; p.vx *= .985; p.vy *= .985;
-        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - life);
-        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = p.c;
-        if (p.shape) { ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .62, 0, 0, Math.PI * 2); ctx.fill(); }
-        else { ctx.beginPath(); ctx.roundRect(-p.r, -p.r * .45, p.r * 2, p.r * .9, 2); ctx.fill(); }
-        ctx.restore();
-      }
-      if (life < 1) requestAnimationFrame(frame); else c.remove();
-    })(t0);
-  }
-  window.celebrate = (msg, icon) => { confetti(); if (msg) toast(msg, icon); };
-
-  /* ---------- Small water splash when tapping a cup ---------- */
-  function splash(x, y) {
-    if (reduceMotion) return;
-    for (let i = 0; i < 8; i++) {
-      const d = document.createElement("span");
-      d.className = "tap-burst";
-      const a = (i / 8) * Math.PI * 2;
-      d.style.left = x + "px"; d.style.top = y + "px";
-      d.style.setProperty("--dx", Math.cos(a) * 26 + "px");
-      d.style.setProperty("--dy", Math.sin(a) * 26 + "px");
-      document.body.appendChild(d);
-      setTimeout(() => d.remove(), 650);
-    }
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
 
     /* count-ups on plain-text numbers */
@@ -208,7 +158,7 @@
       const key = "celebrated_water_" + todayKey();
       if (fromUser && cur >= goal && !store.get(key)) {
         store.set(key, "1");
-        celebrate("ดื่มน้ำครบเป้าหมายวันนี้แล้ว เก่งมาก!", "glass-water");
+        celebrate(`ดื่มน้ำครบ ${Number(goal).toLocaleString()} มล. แล้ววันนี้`, "glass-water");
       }
     }
     if (waterNowEl) {
@@ -221,7 +171,6 @@
       userTapped = true;
       const wasFilled = cup.classList.contains("fill");
       setTimeout(() => {
-        if (!wasFilled && cup.classList.contains("fill")) splash(e.clientX, e.clientY);
         syncWater(true);
         userTapped = false;
       }, 30);
@@ -258,8 +207,7 @@
         if (v != null && v > prev) {
           store.set("streak_seen", String(v));
           if (prev > 0) {
-            if (v % 7 === 0) celebrate(`ครบ ${v} วันติดต่อกัน! สุดยอด`, "trophy");
-            else toast(`บันทึกต่อเนื่อง ${v} วันแล้ว`, "flame");
+            if (v % 7 === 0) toast(`บันทึกต่อเนื่องครบ ${v} วัน`, "flame");
           }
         }
       }).observe(streakEl, { childList: true, characterData: true, subtree: true });

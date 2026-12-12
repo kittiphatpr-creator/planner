@@ -1,6 +1,12 @@
 {
+  "name": "ai-meal-planner",
+  "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "eval": "node eval/run.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -10,5 +16,8 @@
     "mongodb": "^7.1.1",
     "node-fetch": "^2.7.0",
     "openai": "^6.29.0"
+  },
+  "devDependencies": {
+    "jimp": "^2.3.0"
   }
 }

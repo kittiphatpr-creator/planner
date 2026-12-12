@@ -11,10 +11,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist node_modules (
-  echo Installing dependencies - first run only...
-  call npm ci || call npm install
-  if errorlevel 1 ( echo [!] npm install failed & pause & exit /b 1 )
+echo Checking dependencies...
+call npm install --no-audit --no-fund --loglevel=error
+if errorlevel 1 ( echo [!] npm install failed & pause & exit /b 1 )
+
+if not exist img\login.jpg (
+  echo Downloading food photos...
+  node tools\get-images.js
 )
 
 if not exist .env (

@@ -21,6 +21,13 @@ window.onload = function(){
 
   // ⭐ โหลดค่า goal จากเครื่อง
   calorieGoal = Number(localStorage.getItem("goalCal")) || 2000;
+  carbGoal = Number(localStorage.getItem("goalCarb")) || carbGoal;
+  proteinGoal = Number(localStorage.getItem("goalProtein")) || proteinGoal;
+  fatGoal = Number(localStorage.getItem("goalFat")) || fatGoal;
+  goalCal.value = calorieGoal;
+  goalCarb.value = carbGoal;
+  goalProtein.value = proteinGoal;
+  goalFat.value = fatGoal;
 
   // ⭐ ใส่ค่า goal ตอนโหลด
   document.getElementById("goalCalText").innerText = calorieGoal;
@@ -105,12 +112,12 @@ function showPage(id){
 /* Donut helper */
 function macro(id,value){
   const P = window.APP_PALETTE || {};
-  const color = {carbChart:P.mango, proteinChart:P.cinnamon, fatChart:P.avocado}[id] || "#2A1D14";
+  const color = {carbChart:P.mango, proteinChart:P.cinnamon, fatChart:P.avocado}[id] || "#1F2A24";
   return new Chart(document.getElementById(id),{
     type:'doughnut',
     data:{datasets:[{
       data:[value,100-value],
-      backgroundColor:[color, P.track || "#F5EDE0"],
+      backgroundColor:[color, P.track || "#F1F4EF"],
       borderRadius:20,
       borderWidth:0
     }]},
@@ -141,20 +148,20 @@ const weightChartObj = new Chart(weightChart,{
     labels:[],
     datasets:[{
       data:[],
-      borderColor:'#CC4224',
+      borderColor:'#2F9E5B',
       borderWidth:3,
       tension:0.4,
       fill:true,
       backgroundColor:(c)=>{
         const {ctx, chartArea} = c.chart;
-        if(!chartArea) return 'rgba(204,66,36,.1)';
+        if(!chartArea) return 'rgba(47,158,91,.1)';
         const g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-        g.addColorStop(0,'rgba(204,66,36,.22)');
-        g.addColorStop(1,'rgba(204,66,36,0)');
+        g.addColorStop(0,'rgba(47,158,91,.22)');
+        g.addColorStop(1,'rgba(47,158,91,0)');
         return g;
       },
-      pointBackgroundColor:'#FFFDF8',
-      pointBorderColor:'#CC4224',
+      pointBackgroundColor:'#FFFFFF',
+      pointBorderColor:'#2F9E5B',
       pointBorderWidth:2,
       pointRadius:4,
       pointHoverRadius:6
@@ -164,7 +171,7 @@ const weightChartObj = new Chart(weightChart,{
     plugins:{legend:{display:false}},
     scales:{
       x:{grid:{display:false}},
-      y:{grid:{color:'#F0E6D8'},border:{display:false}}
+      y:{grid:{color:'#EDF1EB'},border:{display:false}}
     }
   }
 });
@@ -766,6 +773,10 @@ function saveGoal(){
 
   // ⭐ เก็บค่า
   localStorage.setItem("goalCal", calorieGoal);
+  localStorage.setItem("goalCarb", carbGoal);
+  localStorage.setItem("goalProtein", proteinGoal);
+  localStorage.setItem("goalFat", fatGoal);
+  localStorage.setItem("goalsManual", "1"); // ไม่ให้เป้าจากโปรไฟล์เขียนทับตอนเปิดแอป
   
   // ⭐ เพิ่มบรรทัดนี้
   document.getElementById("goalCalText").innerText = calorieGoal;
@@ -913,69 +924,8 @@ function toggleWaterAll(index){
   saveWaterData();
 }
 
-function syncCupsFromWater(){
 
-  const dashCups =
-    document.querySelectorAll("#waterCups span");
 
-  const diaryCups =
-    document.querySelectorAll("#diaryCups span");
-
-  const filledCount =
-    Math.floor(waterNow / waterPerCup);
-
-  for(let i=0;i<8;i++){
-
-    if(dashCups[i]){
-      if(i < filledCount){
-        dashCups[i].classList.add("fill");
-      }else{
-        dashCups[i].classList.remove("fill");
-      }
-    }
-
-    if(diaryCups[i]){
-      if(i < filledCount){
-        diaryCups[i].classList.add("fill");
-      }else{
-        diaryCups[i].classList.remove("fill");
-      }
-    }
-  }
-}
-function updateMacros(){
-
-  const carbPercent =
-    Math.min((carbNow / carbGoal) * 100, 100);
-
-  const proteinPercent =
-    Math.min((proteinNow / proteinGoal) * 100, 100);
-
-  const fatPercent =
-    Math.min((fatNow / fatGoal) * 100, 100);
-
-  carbChartObj.data.datasets[0].data =
-    [carbPercent, 100-carbPercent];
-
-  proteinChartObj.data.datasets[0].data =
-    [proteinPercent, 100-proteinPercent];
-
-  fatChartObj.data.datasets[0].data =
-    [fatPercent, 100-fatPercent];
-
-  carbChartObj.update();
-  proteinChartObj.update();
-  fatChartObj.update();
-
-  document.getElementById("carbText").innerText =
-    `${carbNow} / ${carbGoal} g`;
-
-  document.getElementById("proteinText").innerText =
-    `${proteinNow} / ${proteinGoal} g`;
-
-  document.getElementById("fatText").innerText =
-    `${fatNow} / ${fatGoal} g`;
-}
 
 const diarySlider =
   document.getElementById("diarySlider");
@@ -1167,13 +1117,16 @@ function capturePhoto(){
   const canvas = document.getElementById("canvas");
   const ctx = canvas.getContext("2d");
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  // ย่อรูปด้านยาวไม่เกิน 768 px ให้ส่งเร็วและประหยัดค่า AI
+  const scale = Math.min(1, 768 / Math.max(video.videoWidth, video.videoHeight));
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
 
-  ctx.drawImage(video,0,0);
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
 
   // ⭐ แปลงเป็น base64
-  const imageBase64 = canvas.toDataURL("image/jpeg");
+  const imageBase64 = canvas.toDataURL("image/jpeg", 0.85);
+  closeCamera();
 
   // ⭐ ส่งให้ AI วิเคราะห์
   analyzeFood(imageBase64);
@@ -1239,7 +1192,7 @@ function processImage(file){
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
 
-    const MAX = 512;
+    const MAX = 768;
 
     let w = img.width;
     let h = img.height;
@@ -1277,147 +1230,9 @@ function processImage(file){
 
 
 /* ===========================
-   FOOD ANALYSIS DEMO
+   FOOD ANALYSIS — ย้ายไปอยู่ใน scan.js
+   (analyzeFood ถูกเรียกจาก capturePhoto / processImage)
 =========================== */
-
-async function analyzeFood(image){
-
-  // ⭐ สร้างหน้า UI
-  document.body.innerHTML = `
-  <div class="food-page">
-
-    <div class="food-top">
-      <button class="back-btn" onclick="goBack()">✕</button>
-    </div>
-
-    <img src="${image}" class="food-img">
-
-    <h2 id="foodName">Analyzing...</h2>
-
-    <div id="calories" class="food-cal">
-      <b>...</b> Calories
-    </div>
-
-    <div class="macro-row">
-      <div id="protein">...</div>
-      <div id="carbs">...</div>
-      <div id="fat">...</div>
-    </div>
-
-    <button class="save-btn" onclick="openMealPopup()">
-      บันทึกอาหาร
-    </button>
-
-    <div id="mealPopup" class="popup">
-  <div class="popup-card">
-
-    <div class="popup-header">
-      <span onclick="closeMealPopup()">✕</span>
-      <b>เลือกมื้ออาหาร</b>
-    </div>
-
-      <button class="save-btn" onclick="saveMeal('breakfast')">อาหารเช้า</button>
-      <button class="save-btn" onclick="saveMeal('lunch')">อาหารกลางวัน</button>
-      <button class="save-btn" onclick="saveMeal('dinner')">อาหารเย็น</button>
-      <button class="save-btn" onclick="saveMeal('snack')">อาหารว่าง</button>
-
-    </div>
-    
-  </div>
-  `;
-
-  // ⭐ แปลง blob → base64
-  if(image.startsWith("blob:")){
-
-    const res = await fetch(image);
-    const blob = await res.blob();
-
-    const reader = new FileReader();
-
-    reader.onload = function(){
-      analyzeFood(reader.result);
-    };
-
-    reader.readAsDataURL(blob);
-    return;
-  }
-
-  // ⭐ เรียก AI
-  const res = await fetch("api/food-ai",{
-    method:"POST",
-    headers:{
-      "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-      image:image
-    })
-  });
-
-  const data = await res.json();
-
-  console.log("FOOD AI:",data);
-
-  // ⭐ กัน error
-  if(!data || !data.calories){
-    alert("AI วิเคราะห์ไม่สำเร็จ");
-    return;
-  }
-
-  // ⭐ ใส่ตรงนี้!!!
-  setCurrentFood(data);
-
-  // ⭐ แสดงผล
-  document.getElementById("foodName").innerText =
-    data.food_name;
-
-  document.getElementById("calories").innerHTML =
-    "<b>"+data.calories+"</b> Calories";
-
-  document.getElementById("protein").innerText =
-    data.protein+"g protein";
-
-  document.getElementById("carbs").innerText =
-    data.carbs+"g carbs";
-
-  document.getElementById("fat").innerText =
-    data.fat+"g fat";
-
-
-  // =========================
-  // 🔥🔥 จุดสำคัญ (บันทึกจริง)
-  // =========================
-
-  function getMealType(){
-    const hour = new Date().getHours();
-
-    if(hour < 10) return "breakfast";
-    if(hour < 15) return "lunch";
-    if(hour < 19) return "dinner";
-    return "snack";
-  }
-
-  addFood(getMealType(), {
-    name: data.food_name || "อาหาร",
-    calories: Number(data.calories) || 0,
-    protein: Number(data.protein) || 0,
-    carbs: Number(data.carbs) || 0,
-    fat: Number(data.fat) || 0
-  });
-
-  // ⭐ อัปเดต dashboard
-  updateFoodSummary();
-
-}
-
-
-
-/* ===========================
-   BACK TO APP
-=========================== */
-
-function goBack(){
-  location.reload();
-}
 
 function openAI(e){
 
@@ -1478,14 +1293,15 @@ async function sendAI(){
 
   try{
 
-    const res = await fetch("api/ai",{
+    const res = await authFetch("api/ai",{
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ message: message })
+      body: JSON.stringify({ message: message, context: getTodayContext() })
     });
 
     const data = await res.json();
-    html = (window.marked ? marked.parse(data.reply || "") : escapeHTML(data.reply || ""));
+    // escape ก่อนแปลง markdown: คำตอบจาก AI แสดงตัวหนา/รายการได้ แต่ HTML ที่ AI ส่งมาจะไม่ถูกรัน
+    html = (window.marked ? marked.parse(escapeHTML(data.reply || "")) : escapeHTML(data.reply || ""));
 
   }catch(err){
 
@@ -1563,22 +1379,7 @@ function formatThaiDate(dateStr){
 
 
 
-function convertToThaiYear(instance){
 
-  const yearEl = instance.currentYearElement;
-
-  if(yearEl){
-    const year = parseInt(yearEl.value);
-    yearEl.value = year + 543;
-  }
-
-  // header ปี
-  const yearSpan = instance.calendarContainer.querySelector(".numInput");
-  if(yearSpan){
-    const year = parseInt(yearSpan.value);
-    yearSpan.value = year + 543;
-  }
-}
 
 function convertToThaiYear(instance){
 
@@ -1681,28 +1482,7 @@ function syncCupsFromWater(){
 
 generateCups();
 
-function updateMacros(){
 
-  carbChartObj.data.datasets[0].data =
-    [carbNow, carbGoal - carbNow];
-  proteinChartObj.data.datasets[0].data =
-    [proteinNow, proteinGoal - proteinNow];
-  fatChartObj.data.datasets[0].data =
-    [fatNow, fatGoal - fatNow];
-
-  carbChartObj.update();
-  proteinChartObj.update();
-  fatChartObj.update();
-
-  document.getElementById("carbText").innerText =
-    `${carbNow} / ${carbGoal} g`;
-
-  document.getElementById("proteinText").innerText =
-    `${proteinNow} / ${proteinGoal} g`;
-
-  document.getElementById("fatText").innerText =
-    `${fatNow} / ${fatGoal} g`;
-}
 
 function saveFood(){
 
@@ -1859,7 +1639,7 @@ function updateInsightsChart(){
       labels:['แคลอรี่','คาร์บ','โปรตีน','ไขมัน'],
       datasets:[{
         data:[foodCalories, carbNow, proteinNow, fatNow],
-        backgroundColor:['#CC4224','#E3A01A','#9A5B36','#6F8F2E'],
+        backgroundColor:['#2F9E5B','#E8A317','#E0663A','#3E8ED0'],
         borderRadius:10,
         borderSkipped:false,
         maxBarThickness:46
@@ -1868,7 +1648,7 @@ function updateInsightsChart(){
     options:{
       responsive:true,
       plugins:{legend:{display:false}},
-      scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#F0E6D8'},border:{display:false}}}
+      scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#EDF1EB'},border:{display:false}}}
     }
   });
 }
@@ -2074,89 +1854,13 @@ function updateDiaryFood(){
     `${fatNow} / ${fatGoal} g`;
 }
 
-// ===== FOOD SAVE SYSTEM =====
-
-let currentFood = null; // เก็บอาหารล่าสุด
-
-function openMealPopup(){
-  document.getElementById("mealPopup").style.display = "flex";
-}
-
-function closeMealPopup(){
-  document.getElementById("mealPopup").style.display = "none";
-}
-
-// ⭐ ตอน analyze เสร็จ ให้เซ็ตค่า
-function setCurrentFood(data){
-  currentFood = data;
-}
-
-// ⭐ บันทึกอาหาร
-function saveMeal(type){
-
-  if(!currentFood){
-    alert("ไม่มีข้อมูลอาหาร");
-    return;
-  }
-
-  const date = selectedDate;
-
-  let meals = getFoodData(date);
-
-  // ⭐ กัน type เพี้ยน
-  if(!meals[type]){
-    meals[type] = [];
-  }
-
-  meals[type].push(currentFood);
-
-  localStorage.setItem(
-    "meals_" + date,
-    JSON.stringify(meals)
-  );
-
-  alert("บันทึกแล้ว!");
-
-  recordFood();
-
-  closeMealPopup();
-  updateFoodSummary();
-
-  // ⭐ แก้ตรงนี้
-  location.reload();
-}
-
-function logout(){
-
-  if(!confirm("ต้องการออกจากระบบและล้างข้อมูลทั้งหมดใช่ไหม?")){
-    return;
-  }
-
-  // ลบข้อมูลทั้งหมด
-  localStorage.clear();
-
-  // รีหน้า
-  location.reload();
-}
-
 if(foodCalories > calorieGoal){
   document.getElementById("foodCalText").style.color = "red";
 }
 
 const remain = calorieGoal - foodCalories + activityCalories;
 
-function logout(){
 
-  if(!confirm("ต้องการออกจากระบบใช่ไหม?")) return;
-
-  // ⭐ ลบข้อมูลทั้งหมด (เหมือน reset)
-  localStorage.clear();
-
-  alert("ออกจากระบบสำเร็จ!");
-
-  // ⭐ รีโหลดหน้า
-  location.reload();
-}
 
 localStorage.removeItem("user");
 
@@ -2182,28 +1886,110 @@ if(avgEl){
   avgEl.innerText = getAverageWater() + " มล.";
 }
 
-  let currentUser = null;
+/* ===========================
+   AUTH — เก็บ token ไว้ในเครื่อง ส่งไปกับทุก API ที่ต้อง login
+=========================== */
+
+function getToken(){
+  return localStorage.getItem("authToken");
+}
+
+/** fetch ที่แนบ token; ถ้า server ตอบ 401 ให้กลับไปหน้า login */
+async function authFetch(url, opts = {}){
+  const headers = { ...(opts.headers || {}) };
+  const token = getToken();
+  if(token) headers["Authorization"] = "Bearer " + token;
+  const res = await fetch(url, { ...opts, headers });
+  if(res.status === 401){
+    endSession();
+    document.getElementById("authPage").style.display = "flex";
+    alert("หมดเวลาการเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่");
+    throw new Error("unauthorized");
+  }
+  return res;
+}
+
+/** ล้างเฉพาะข้อมูลการเข้าสู่ระบบ (บันทึกอาหาร/น้ำยังอยู่) */
+function endSession(){
+  ["authToken","currentUser","currentEmail"].forEach(k => localStorage.removeItem(k));
+}
+
+/** เรียกหลัง login/สมัครสำเร็จ */
+function afterAuth(data, username){
+  localStorage.setItem("authToken", data.token);
+  localStorage.setItem("currentUser", (data.user && data.user.name) || username);
+  localStorage.setItem("currentEmail", data.email || "");
+  startApp();
+  handleUser(data.user);
+}
+
+/** ใช้โปรไฟล์จาก server: มีแล้ว → ใช้เป้า, ยังไม่มี → เปิดหน้าตั้งค่าโปรไฟล์ */
+function handleUser(user, fromStartup){
+  if(!user) return;
+  if(user.profile && user.goals){
+    applyProfile(user.profile, user.goals, { fromStartup });
+  }else if(typeof openProfile === "function"){
+    openProfile(true);
+  }
+}
+
+/* กลับมาจาก Google: server ส่ง token มาทาง #gtoken=... หรือ #auth_error=... */
+const AUTH_ERRORS = {
+  google_not_configured: "ยังไม่ได้ตั้งค่า Google login (ใส่ GOOGLE_CLIENT_ID และ GOOGLE_CLIENT_SECRET ในไฟล์ .env)",
+  google_cancelled: "ยกเลิกการเข้าสู่ระบบด้วย Google",
+  google_state: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองกดใหม่อีกครั้ง",
+  google_unverified: "อีเมล Google นี้ยังไม่ได้ยืนยัน",
+  google_failed: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง"
+};
+
+async function takeGoogleRedirect(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  const token = h.get("gtoken"), err = h.get("auth_error");
+  if(!token && !err) return;
+  history.replaceState(null, "", location.pathname + location.search); // ลบ token ออกจาก URL
+  if(err){
+    setTimeout(() => alert(AUTH_ERRORS[err] || AUTH_ERRORS.google_failed), 50);
+    return;
+  }
+  if(!/^[a-f0-9]{64}$/.test(token)) return;
+  localStorage.setItem("authToken", token);
+  try{
+    const res = await fetch("/api/profile", { headers:{ Authorization:"Bearer " + token } });
+    if(!res.ok) throw new Error();
+    const u = await res.json();
+    localStorage.setItem("currentUser", u.name || u.username);
+    localStorage.setItem("currentEmail", u.email || "");
+  }catch(e){
+    endSession();
+  }
+}
 
 // เปิดเว็บ
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await takeGoogleRedirect();
   const user = localStorage.getItem("currentUser");
 
-  if(user){
+  if(user && getToken()){
     startApp();
+    try{
+      const res = await authFetch("/api/profile");
+      if(res.ok) handleUser(await res.json(), true);
+    }catch(e){ /* ออฟไลน์ หรือ token หมดอายุ (authFetch จัดการแล้ว) */ }
   }else{
+    endSession(); // บัญชีจากเวอร์ชันเก่าที่ยังไม่มี token ต้อง login ใหม่
     document.getElementById("authPage").style.display = "flex";
   }
 });
 
 // สมัคร
 async function submitRegister(){
-  const username = regUsername.value;
-  const email = regEmail.value;
+  const username = regUsername.value.trim();
+  const email = regEmail.value.trim();
   const password = regPassword.value;
   const password2 = regPassword2.value;
 
   if(password !== password2){
-    alert("รหัสไม่ตรง");
+    alert("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
     return;
   }
 
@@ -2215,11 +2001,8 @@ async function submitRegister(){
 
   const data = await res.json();
 
-  if(data.message === "สมัครสำเร็จ"){
-    localStorage.setItem("currentUser", username);
-    localStorage.setItem("currentEmail", email);
-
-    startApp(); // ⭐ เข้าเลย
+  if(data.message === "สมัครสำเร็จ" && data.token){
+    afterAuth(data, username);
   }else{
     alert(data.message);
   }
@@ -2228,11 +2011,8 @@ async function submitRegister(){
 // login
 async function login(){
 
-  const usernameInput = document.getElementById("username");
-  const passwordInput = document.getElementById("password");
-
-  const username = usernameInput.value;
-  const password = passwordInput.value;
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
 
   const res = await fetch("/api/login",{
     method:"POST",
@@ -2242,12 +2022,10 @@ async function login(){
 
   const data = await res.json();
 
-  if(data.success){
-    localStorage.setItem("currentUser", username);
-    localStorage.setItem("currentEmail", data.email);
-    startApp();
+  if(data.success && data.token){
+    afterAuth(data, username);
   }else{
-    alert("Login ไม่สำเร็จ");
+    alert("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
   }
 }
 
@@ -2270,8 +2048,10 @@ function showLogin(){
   authPage.style.display = "flex";
 }
 
-// logout
-function logout(){
+// logout — ข้อมูลอาหาร/น้ำ/น้ำหนักเก็บอยู่ในเครื่องนี้ จึงล้างทิ้งเพื่อไม่ให้ปนกับบัญชีถัดไป
+async function logout(){
+  if(!confirm("ออกจากระบบ? ข้อมูลที่บันทึกในเครื่องนี้จะถูกล้าง")) return;
+  try{ await authFetch("/api/logout", { method:"POST" }); }catch(e){}
   localStorage.clear();
   location.reload();
 }
@@ -2287,6 +2067,14 @@ function updateAccountUI(){
 
   if(mailEl){
     mailEl.innerText = localStorage.getItem("currentEmail");
+  }
+
+  const hello = document.getElementById("helloName");
+  if(hello){
+    const h = new Date().getHours();
+    const part = h < 11 ? "เช้านี้" : h < 16 ? "มื้อกลางวัน" : "มื้อเย็นนี้";
+    hello.innerText = localStorage.getItem("currentUser") || "ยินดีต้อนรับ";
+    document.getElementById("helloLine").innerText = part + "กินอะไรดี";
   }
 }
 

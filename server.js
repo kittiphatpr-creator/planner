@@ -3,233 +3,112 @@ require("dotenv").config();
 const cors = require("cors");
 const fetch = require("node-fetch");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
 const path = require("path");
+const Nutrition = require("./nutrition.js");
+const { createStore } = require("./store.js");
+const { FOOD_SYSTEM, FOOD_USER, FOOD_MAX_TOKENS } = require("./prompts.js");
 
 const app = express();
+app.set("trust proxy", 1); // อยู่หลัง proxy (เช่น Render) จะได้รู้ว่าเป็น https
 
 app.use(cors());
 app.use(express.json({ limit: "15mb" })); // รูปอาหารส่งมาเป็น base64
 
-// เสิร์ฟเฉพาะไฟล์หน้าเว็บ (ไม่เปิดให้โหลด users.json / server.js / .env)
-const PUBLIC_FILES = ["index.html", "script.js", "style.css", "enhance.js"];
+/* ======================================
+   STATIC — เสิร์ฟเฉพาะไฟล์หน้าเว็บ
+   (ไม่เปิดให้โหลด users.json / server.js / .env)
+====================================== */
+const PUBLIC_FILES = ["index.html", "script.js", "style.css", "enhance.js", "nutrition.js", "planner.js", "scan.js", "diary.js", "insights.js"];
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 PUBLIC_FILES.forEach(f =>
   app.get("/" + f, (req, res) => res.sendFile(path.join(__dirname, f)))
 );
+app.get("/healthz", (req, res) => res.json({ ok: true, data: store.kind }));
 app.use("/fonts", express.static(path.join(__dirname, "fonts"), { maxAge: "30d" }));
+app.use("/img", express.static(path.join(__dirname, "img"), { maxAge: "7d" }));
 
+/* ======================================
+   CONFIG
+====================================== */
 const API_KEY = (process.env.OPENROUTER_API_KEY || "").trim().replace(/^["']|["']$/g, "");
 const KEY_OK = /^sk-or-[\x21-\x7e]+$/.test(API_KEY);
+const AI_BASE_URL = (process.env.AI_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/$/, "");
+const AI_MODEL = process.env.AI_MODEL || "openai/gpt-4o-mini";
+const PORT = process.env.PORT || 3000;
+
 if (!KEY_OK) {
   console.warn("⚠️  ยังไม่ได้ตั้ง OPENROUTER_API_KEY ในไฟล์ .env — ฟีเจอร์ AI จะใช้ไม่ได้");
 }
-const PORT = process.env.PORT || 3000;
+const NO_KEY_MSG = "ยังไม่ได้ตั้ง OPENROUTER_API_KEY ในไฟล์ .env (หรือคีย์ไม่ถูกรูปแบบ) — แก้แล้วปิด/เปิด start.bat ใหม่";
 
+/** เรียก chat completions แล้วคืน { text } หรือ { error } */
+async function callAI(messages, opts = {}) {
+  const response = await fetch(`${AI_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ model: AI_MODEL, messages, ...opts })
+  });
+  const rawText = await response.text();
+  let data;
+  try { data = JSON.parse(rawText); }
+  catch { return { error: "HTTP " + response.status + ": " + rawText.slice(0, 200) }; }
+  if (!data.choices) {
+    return { error: (data.error && (data.error.message || data.error)) || "unknown", raw: data };
+  }
+  return { text: data.choices[0].message.content || "" };
+}
+
+/** ตัด ```json ... ``` แล้ว parse */
+function parseJSON(text) {
+  const clean = String(text).replace(/```json/gi, "").replace(/```/g, "").trim();
+  return JSON.parse(clean);
+}
 
 /* ======================================
-   AI CHAT (ของเดิม)
+   USERS + SESSIONS
+   เก็บใน MongoDB ถ้าตั้ง MONGODB_URI ไว้ ไม่งั้นใช้ users.json
 ====================================== */
-
-app.post("/api/ai", async (req,res)=>{
-
-  try{
-
-    const message = req.body.message;
-
-    if (!KEY_OK) {
-      return res.json({ reply: "ยังไม่ได้ตั้ง OPENROUTER_API_KEY ในไฟล์ .env (หรือคีย์ไม่ถูกรูปแบบ) — แก้แล้วปิด/เปิด start.bat ใหม่" });
-    }
-
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method:"POST",
-        headers:{
-          "Authorization": `Bearer ${API_KEY}`,
-          "Content-Type":"application/json"
-        },
-        body: JSON.stringify({
-          model:"openai/gpt-4o-mini",
-          messages:[
-            {
-              role:"system",
-              content:"คุณคือผู้ช่วยด้านอาหารและโภชนาการ ตอบเป็นภาษาไทย"
-            },
-            {
-              role:"user",
-              content:message
-            }
-          ]
-        })
-      }
-    );
-
-    const rawText = await response.text();
-    let data;
-    try { data = JSON.parse(rawText); }
-    catch { data = { error: { message: "HTTP " + response.status + ": " + rawText.slice(0, 200) } }; }
-
-    console.log("AI CHAT RAW:",data);
-
-    if(!data.choices){
-      const msg = (data.error && (data.error.message || data.error)) || "unknown";
-      return res.json({
-        reply:"AI API error: " + msg,
-        raw:data
-      });
-    }
-
-    res.json({
-      reply:data.choices[0].message.content
-    });
-
-  }catch(err){
-
-    console.log(err);
-
-    res.json({
-      reply:"AI server error: " + err.message
-    });
-
-  }
-
-});
-
-
-/* ======================================
-   FOOD IMAGE ANALYSIS
-====================================== */
-
-app.post("/api/food-ai", async (req,res)=>{
-
-  try{
-
-    const image = req.body.image;
-
-    if (!KEY_OK) {
-      return res.json({ error: "ยังไม่ได้ตั้ง OPENROUTER_API_KEY ในไฟล์ .env" });
-    }
-
-    if (typeof image !== "string" || !image.startsWith("data:image")) {
-      return res.status(400).json({ error: "ไม่พบรูปภาพ" });
-    }
-
-    // ⭐ debug ดูว่ารูปที่ส่งมาถูกไหม
-    console.log("IMAGE HEAD:", image.substring(0,50));
-
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method:"POST",
-        headers:{
-          "Authorization": `Bearer ${API_KEY}`,
-          "Content-Type":"application/json"
-        },
-        body: JSON.stringify({
-          model:"openai/gpt-4o-mini",
-          max_tokens:150,
-          messages:[
-            {
-              role:"system",
-              content:"วิเคราะห์อาหารจากรูป และตอบ JSON เท่านั้น ห้ามมีข้อความอื่น format: {food_name, calories, protein, carbs, fat}"
-            },
-            {
-              role:"user",
-              content:[
-                {
-                  type:"text",
-                  text:"อาหารในรูปคืออะไร และมีสารอาหารเท่าไหร่"
-                },
-                {
-                  type:"image_url",
-                  image_url:{
-                    url:image
-                  }
-                }
-              ]
-            }
-          ]
-        })
-      }
-    );
-
-    const rawText = await response.text();
-    let data;
-    try { data = JSON.parse(rawText); }
-    catch { data = { error: { message: "HTTP " + response.status + ": " + rawText.slice(0, 200) } }; }
-
-    // ⭐ log raw response
-    console.log("OPENROUTER RAW:",data);
-
-    if(!data.choices){
-      return res.json({
-        error:"AI response invalid",
-        raw:data
-      });
-    }
-
-    let aiText = data.choices[0].message.content;
-
-    console.log("AI TEXT BEFORE CLEAN:", aiText);
-
-    // ⭐ ลบ ```json และ ```
-    aiText = aiText.replace(/```json/g,"")
-                   .replace(/```/g,"")
-                   .trim();
-
-    console.log("AI TEXT CLEAN:", aiText);
-
-    let ai;
-
-    try{
-
-      ai = JSON.parse(aiText);
-
-      console.log("AI JSON PARSED:", ai);
-
-    }catch(err){
-
-      console.log("JSON PARSE ERROR:", err);
-
-      ai = {
-        food_name:"Unknown food",
-        calories:0,
-        protein:0,
-        carbs:0,
-        fat:0,
-        raw:aiText
-      };
-
-    }
-
-    res.json(ai);
-
-  }catch(err){
-
-    console.log("SERVER ERROR:", err);
-
-    res.json({
-      error:"AI analyze error"
-    });
-
-  }
-
-});
-
-
-const fs = require("fs");
-
-const USERS_FILE = path.join(__dirname, "users.json");
+const store = createStore();
 const SALT_ROUNDS = 10;
+const MAX_SESSIONS = 5;
 
-function loadUsers(){
-  if(!fs.existsSync(USERS_FILE)) return [];
-  return JSON.parse(fs.readFileSync(USERS_FILE));
+const sha256 = (t) => crypto.createHash("sha256").update(t).digest("hex");
+
+/** สร้าง token ใหม่ให้ user (เก็บแค่ hash) */
+function issueToken(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  user.sessions = [sha256(token), ...(user.sessions || [])].slice(0, MAX_SESSIONS);
+  return token;
 }
 
-function saveUsers(users){
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+/** middleware: ต้องมี Authorization: Bearer <token> */
+async function requireAuth(req, res, next) {
+  try {
+    const m = /^Bearer ([a-f0-9]{64})$/.exec(req.get("Authorization") || "");
+    if (!m) return res.status(401).json({ error: "กรุณาเข้าสู่ระบบใหม่" });
+    const h = sha256(m[1]);
+    const user = await store.findBySession(h);
+    if (!user) return res.status(401).json({ error: "กรุณาเข้าสู่ระบบใหม่" });
+    req.user = user;
+    req.tokenHash = h;
+    next();
+  } catch (err) {
+    console.log("AUTH ERROR:", err);
+    res.status(500).json({ error: "ฐานข้อมูลมีปัญหา ลองใหม่อีกครั้ง" });
+  }
 }
+
+const publicUser = (u) => ({
+  username: u.username,
+  name: u.name || u.username,
+  email: u.email,
+  profile: u.profile || null,
+  goals: u.goals || null
+});
 
 /* ===========================
    REGISTER
@@ -245,19 +124,124 @@ app.post("/api/register", async (req, res) => {
       return res.json({ message: "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร" });
     }
 
-    const users = loadUsers();
-    if (users.find(u => u.username === username)) {
+    if (String(username).startsWith("google:")) {
+      return res.json({ message: "ชื่อผู้ใช้นี้ใช้ไม่ได้" });
+    }
+    if (await store.findByUsername(String(username).slice(0, 60))) {
       return res.json({ message: "ชื่อผู้ใช้ซ้ำ" });
     }
 
-    const passwordHash = await bcrypt.hash(String(password), SALT_ROUNDS);
-    users.push({ username, passwordHash, email });
-    saveUsers(users);
+    const user = {
+      username: String(username).slice(0, 60),
+      passwordHash: await bcrypt.hash(String(password), SALT_ROUNDS),
+      email: String(email).slice(0, 120)
+    };
+    const token = issueToken(user);
+    try {
+      await store.insert(user);
+    } catch (e) {
+      if (e.code === 11000) return res.json({ message: "ชื่อผู้ใช้ซ้ำ" });
+      throw e;
+    }
 
-    res.json({ message: "สมัครสำเร็จ", email });
+    res.json({ message: "สมัครสำเร็จ", email: user.email, token, user: publicUser(user) });
   } catch (err) {
     console.log("REGISTER ERROR:", err);
     res.status(500).json({ message: "สมัครไม่สำเร็จ ลองใหม่อีกครั้ง" });
+  }
+});
+
+/* ===========================
+   LOGIN WITH GOOGLE (OAuth 2.0 authorization code)
+   1) /auth/google            → ส่งผู้ใช้ไปหน้าเลือกบัญชีของ Google
+   2) /auth/google/callback   → Google ส่ง code กลับมา → แลกเป็น id_token
+   3) สร้าง/หา user แล้วส่ง token กลับหน้าเว็บผ่าน #fragment
+      (fragment ไม่ถูกส่งไป server และไม่อยู่ใน log)
+   ต้องตั้ง GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET ใน .env
+=========================== */
+const GOOGLE_AUTH_URL = process.env.GOOGLE_AUTH_URL || "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN_URL = process.env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token";
+const googleReady = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+function googleRedirectUri(req) {
+  return process.env.GOOGLE_REDIRECT_URI || `${req.protocol}://${req.get("host")}/auth/google/callback`;
+}
+
+function readCookie(req, name) {
+  const m = new RegExp("(?:^|;\\s*)" + name + "=([^;]*)").exec(req.get("Cookie") || "");
+  return m ? decodeURIComponent(m[1]) : "";
+}
+
+const stateCookie = (req, value, maxAge) =>
+  `g_state=${value}; Path=/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
+  (req.secure ? "; Secure" : "");
+
+app.get("/auth/google", (req, res) => {
+  if (!googleReady()) return res.redirect("/#auth_error=google_not_configured");
+  const state = crypto.randomBytes(16).toString("hex");
+  res.setHeader("Set-Cookie", stateCookie(req, state, 600));
+  const q = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID,
+    redirect_uri: googleRedirectUri(req),
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    prompt: "select_account"
+  });
+  res.redirect(`${GOOGLE_AUTH_URL}?${q}`);
+});
+
+app.get("/auth/google/callback", async (req, res) => {
+  const fail = (why) => {
+    res.setHeader("Set-Cookie", stateCookie(req, "", 0));
+    res.redirect("/#auth_error=" + why);
+  };
+  try {
+    if (!googleReady()) return fail("google_not_configured");
+    if (req.query.error) return fail("google_cancelled");          // ผู้ใช้กดยกเลิก
+    const expected = readCookie(req, "g_state");
+    if (!expected || req.query.state !== expected) return fail("google_state");
+    if (!req.query.code) return fail("google_failed");
+
+    const r = await fetch(GOOGLE_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: String(req.query.code),
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: googleRedirectUri(req),
+        grant_type: "authorization_code"
+      }).toString()
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.id_token) {
+      console.log("GOOGLE TOKEN ERROR:", r.status, data.error, data.error_description);
+      return fail("google_failed");
+    }
+
+    // id_token มาจาก Google โดยตรงผ่าน HTTPS จึงอ่าน payload ได้เลย แต่ยังเช็ก aud/iss/exp
+    const claims = JSON.parse(Buffer.from(data.id_token.split(".")[1], "base64url").toString());
+    const issOk = ["accounts.google.com", "https://accounts.google.com"].includes(claims.iss);
+    if (claims.aud !== process.env.GOOGLE_CLIENT_ID || !issOk || claims.exp * 1000 < Date.now() || !claims.sub) {
+      return fail("google_failed");
+    }
+    if (claims.email && claims.email_verified === false) return fail("google_unverified");
+
+    const username = "google:" + claims.sub;
+    let user = await store.findByUsername(username);
+    const isNew = !user;
+    if (isNew) user = { username, googleSub: claims.sub };
+    user.email = String(claims.email || "").slice(0, 120);
+    user.name = String(claims.name || claims.email || "ผู้ใช้ Google").slice(0, 80);
+    const token = issueToken(user);
+    if (isNew) await store.insert(user); else await store.update(user);
+
+    res.setHeader("Set-Cookie", stateCookie(req, "", 0));
+    res.redirect("/#gtoken=" + token);
+  } catch (err) {
+    console.log("GOOGLE LOGIN ERROR:", err);
+    fail("google_failed");
   }
 });
 
@@ -269,8 +253,7 @@ app.post("/api/login", async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) return res.json({ success: false });
 
-    const users = loadUsers();
-    const user = users.find(u => u.username === username);
+    const user = await store.findByUsername(String(username));
     if (!user) return res.json({ success: false });
 
     let ok = false;
@@ -282,21 +265,269 @@ app.post("/api/login", async (req, res) => {
       if (ok) {
         user.passwordHash = await bcrypt.hash(String(password), SALT_ROUNDS);
         delete user.password;
-        saveUsers(users);
       }
     }
+    if (!ok) return res.json({ success: false });
 
-    res.json(ok ? { success: true, email: user.email } : { success: false });
+    const token = issueToken(user);
+    await store.update(user);
+    res.json({ success: true, email: user.email, token, user: publicUser(user) });
   } catch (err) {
     console.log("LOGIN ERROR:", err);
     res.status(500).json({ success: false });
   }
 });
 
+app.post("/api/logout", requireAuth, async (req, res) => {
+  req.user.sessions = (req.user.sessions || []).filter(h => h !== req.tokenHash);
+  await store.update(req.user);
+  res.json({ ok: true });
+});
+
+/* ===========================
+   PROFILE + GOALS
+=========================== */
+app.get("/api/profile", requireAuth, (req, res) => {
+  res.json(publicUser(req.user));
+});
+
+app.post("/api/profile", requireAuth, async (req, res) => {
+  const v = Nutrition.validate(req.body && req.body.profile);
+  if (!v.ok) return res.status(400).json({ error: v.errors.join(", ") });
+
+  const goals = Nutrition.calc(v.profile);
+  req.user.profile = { ...v.profile, updatedAt: new Date().toISOString() };
+  req.user.goals = goals;
+  try {
+    await store.update(req.user);
+  } catch (err) {
+    console.log("PROFILE SAVE ERROR:", err);
+    return res.status(500).json({ error: "บันทึกโปรไฟล์ไม่สำเร็จ" });
+  }
+  res.json(publicUser(req.user));
+});
+
+/* ======================================
+   AI CHAT — รู้บริบทของผู้ใช้วันนี้
+====================================== */
+const num = (v) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? n : 0;
+};
+const MEAL_TH = { breakfast: "อาหารเช้า", lunch: "อาหารกลางวัน", dinner: "อาหารเย็น", snack: "อาหารว่าง" };
+const cleanName = (s) => String(s || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 60);
+
+/** สร้างข้อความบริบทจากโปรไฟล์ (ฝั่ง server) + สรุปวันนี้ (ส่งมาจากเครื่องผู้ใช้) */
+function buildContext(user, ctx) {
+  const lines = [];
+  const p = user.profile, g = user.goals;
+  if (p && g) {
+    lines.push(`ผู้ใช้: ${p.sex === "male" ? "ชาย" : "หญิง"} อายุ ${p.age} ปี สูง ${p.height} ซม. หนัก ${p.weight} กก. (BMI ${g.bmi})`);
+    lines.push(`เป้าหมาย: ${Nutrition.GOALS[p.goal].label}, ระดับกิจกรรม: ${Nutrition.ACTIVITY[p.activity].label}`);
+    if (p.restrictions.length || p.notes) {
+      lines.push(`ข้อจำกัดอาหาร: ${[...p.restrictions.map(r => Nutrition.RESTRICTIONS[r]), p.notes].filter(Boolean).join(", ")}`);
+    }
+  }
+  if (ctx && typeof ctx === "object") {
+    const goal = ctx.goals || {}, eaten = ctx.eaten || {};
+    lines.push(`เป้าต่อวัน: ${num(goal.calories)} kcal, คาร์บ ${num(goal.carbs)} g, โปรตีน ${num(goal.protein)} g, ไขมัน ${num(goal.fat)} g`);
+    lines.push(`กินไปแล้ววันนี้: ${num(eaten.calories)} kcal, คาร์บ ${num(eaten.carbs)} g, โปรตีน ${num(eaten.protein)} g, ไขมัน ${num(eaten.fat)} g`);
+    lines.push(`เหลือวันนี้: ${num(goal.calories) - num(eaten.calories)} kcal, โปรตีนยังขาด ${Math.max(0, num(goal.protein) - num(eaten.protein))} g`);
+    if (ctx.meals && typeof ctx.meals === "object") {
+      for (const k of Object.keys(MEAL_TH)) {
+        const list = Array.isArray(ctx.meals[k]) ? ctx.meals[k].slice(0, 8).map(cleanName).filter(Boolean) : [];
+        lines.push(`${MEAL_TH[k]}: ${list.length ? list.join(", ") : "ยังไม่ได้บันทึก"}`);
+      }
+    }
+    if (ctx.water) lines.push(`ดื่มน้ำแล้ว ${num(ctx.water.now)} จาก ${num(ctx.water.goal)} มล.`);
+  }
+  return lines.join("\n");
+}
+
+app.post("/api/ai", requireAuth, async (req, res) => {
+  try {
+    const message = String((req.body && req.body.message) || "").slice(0, 2000);
+    if (!message) return res.json({ reply: "พิมพ์คำถามก่อนนะ" });
+    if (!KEY_OK) return res.json({ reply: NO_KEY_MSG });
+
+    const context = buildContext(req.user, req.body.context);
+    const system = "คุณคือผู้ช่วยด้านอาหารและโภชนาการ ตอบเป็นภาษาไทย กระชับ ใช้ตัวเลขจริงจากข้อมูลผู้ใช้ด้านล่างเมื่อเกี่ยวข้อง " +
+      "แนะนำอาหารไทยที่หาได้ทั่วไป เคารพข้อจำกัดอาหารของผู้ใช้เสมอ และไม่ให้คำแนะนำทางการแพทย์แทนแพทย์" +
+      (context ? "\n\nข้อมูลผู้ใช้ (ใช้ประกอบคำตอบ):\n" + context : "");
+
+    const r = await callAI([
+      { role: "system", content: system },
+      { role: "user", content: message }
+    ]);
+    if (r.error) return res.json({ reply: "AI API error: " + r.error });
+    res.json({ reply: r.text });
+  } catch (err) {
+    console.log("AI CHAT ERROR:", err);
+    res.json({ reply: "AI server error: " + err.message });
+  }
+});
+
+/* ======================================
+   AI MEAL PLAN
+   body: { targets:{calories,carbs,protein,fat}, meals:["lunch","dinner"],
+           exclude:["ชื่อเมนูที่ไม่เอา"], context }
+====================================== */
+const MEAL_SHARE = { breakfast: 0.25, lunch: 0.35, dinner: 0.3, snack: 0.1 };
+
+function validatePlan(plan, wantMeals) {
+  if (!plan || !Array.isArray(plan.meals)) return { ok: false, reason: "ไม่มี meals" };
+  const out = [];
+  for (const m of plan.meals) {
+    if (!m || !MEAL_TH[m.meal] || !wantMeals.includes(m.meal)) continue;
+    const item = {
+      meal: m.meal,
+      name: cleanName(m.name),
+      description: String(m.description || "").replace(/[<>]/g, "").trim().slice(0, 160),
+      calories: num(m.calories),
+      carbs: num(m.carbs),
+      protein: num(m.protein),
+      fat: num(m.fat)
+    };
+    if (!item.name || item.calories <= 0) continue;
+    out.push(item);
+  }
+  const missing = wantMeals.filter(k => !out.some(m => m.meal === k));
+  if (missing.length) return { ok: false, reason: "ขาดมื้อ " + missing.map(k => MEAL_TH[k]).join(", "), meals: out };
+  // เอามื้อละ 1 เมนูตามลำดับที่ขอ
+  const meals = wantMeals.map(k => out.find(m => m.meal === k));
+  return { ok: true, meals };
+}
+
+app.post("/api/meal-plan", requireAuth, async (req, res) => {
+  try {
+    if (!KEY_OK) return res.status(503).json({ error: NO_KEY_MSG });
+
+    const body = req.body || {};
+    const wantMeals = (Array.isArray(body.meals) ? body.meals : []).filter(k => MEAL_TH[k]);
+    const uniqMeals = [...new Set(wantMeals)];
+    if (!uniqMeals.length) return res.status(400).json({ error: "ไม่มีมื้อที่ต้องวางแผน" });
+
+    const t = body.targets || {};
+    const target = {
+      calories: num(t.calories), carbs: num(t.carbs),
+      protein: num(t.protein), fat: num(t.fat)
+    };
+    if (target.calories < 150) return res.status(400).json({ error: "แคลอรีที่เหลือน้อยเกินไปสำหรับวางแผนมื้อ" });
+
+    // แบ่งแคลอรีตามสัดส่วนมื้อ
+    const shareSum = uniqMeals.reduce((s, k) => s + MEAL_SHARE[k], 0);
+    const perMeal = uniqMeals.map(k => `- ${k} (${MEAL_TH[k]}): ประมาณ ${Math.round(target.calories * MEAL_SHARE[k] / shareSum)} kcal`).join("\n");
+    const exclude = (Array.isArray(body.exclude) ? body.exclude : []).slice(0, 20).map(cleanName).filter(Boolean);
+
+    const context = buildContext(req.user, body.context);
+    const system = "คุณคือนักโภชนาการที่จัดเมนูอาหารไทย ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่น";
+    const prompt =
+`จัดเมนูอาหารไทยที่หาซื้อหรือทำได้ทั่วไป มื้อละ 1 เมนู สำหรับมื้อต่อไปนี้:
+${perMeal}
+
+ผลรวมทุกมื้อต้องใกล้เคียง ${target.calories} kcal (คลาดเคลื่อนไม่เกิน 10%)
+สารอาหารรวมโดยประมาณ: คาร์บ ${target.carbs} g, โปรตีน ${target.protein} g, ไขมัน ${target.fat} g
+ระบุปริมาณในคำอธิบาย เช่น "ข้าวสวย 1 ทัพพี" เพื่อให้แคลอรีสมจริง
+${exclude.length ? "ห้ามใช้เมนูเหล่านี้: " + exclude.join(", ") + "\n" : ""}${context ? "\nข้อมูลผู้ใช้:\n" + context + "\n" : ""}
+ตอบในรูปแบบ:
+{"meals":[{"meal":"lunch","name":"ชื่อเมนู","description":"ส่วนประกอบและปริมาณ ไม่เกิน 1 ประโยค","calories":0,"carbs":0,"protein":0,"fat":0}]}
+โดย meal ต้องเป็นหนึ่งใน ${uniqMeals.join(", ")}`;
+
+    const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
+    let lastReason = "";
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const r = await callAI(messages, { response_format: { type: "json_object" }, temperature: 0.8 });
+      if (r.error) return res.status(502).json({ error: "AI API error: " + r.error });
+
+      let plan;
+      try { plan = parseJSON(r.text); }
+      catch { lastReason = "ตอบไม่ใช่ JSON"; messages.push({ role: "assistant", content: r.text }, { role: "user", content: "ตอบเป็น JSON ตามรูปแบบเท่านั้น" }); continue; }
+
+      const v = validatePlan(plan, uniqMeals);
+      if (!v.ok) {
+        lastReason = v.reason;
+        messages.push({ role: "assistant", content: r.text }, { role: "user", content: `ไม่ถูกต้อง: ${v.reason} แก้แล้วตอบ JSON ใหม่ทั้งหมด` });
+        continue;
+      }
+
+      const total = v.meals.reduce((s, m) => s + m.calories, 0);
+      const diff = (total - target.calories) / target.calories;
+      if (Math.abs(diff) > 0.10 && attempt < 2) {
+        lastReason = `รวม ${total} kcal`;
+        messages.push({ role: "assistant", content: r.text },
+          { role: "user", content: `รวมได้ ${total} kcal ${diff > 0 ? "มาก" : "น้อย"}เกินไป ต้องใกล้ ${target.calories} kcal ปรับปริมาณแล้วตอบ JSON ใหม่ทั้งหมด` });
+        continue;
+      }
+
+      return res.json({
+        meals: v.meals,
+        total,
+        target,
+        withinTarget: Math.abs(diff) <= 0.10,
+        attempts: attempt
+      });
+    }
+
+    res.status(502).json({ error: "AI จัดเมนูไม่สำเร็จ (" + lastReason + ") ลองกดใหม่อีกครั้ง" });
+  } catch (err) {
+    console.log("MEAL PLAN ERROR:", err);
+    res.status(500).json({ error: "จัดเมนูไม่สำเร็จ: " + err.message });
+  }
+});
+
+/* ======================================
+   FOOD IMAGE ANALYSIS
+====================================== */
+app.post("/api/food-ai", requireAuth, async (req, res) => {
+  try {
+    const image = req.body.image;
+
+    if (typeof image !== "string" || !image.startsWith("data:image")) {
+      return res.status(400).json({ error: "ไม่พบรูปภาพ" });
+    }
+    if (!KEY_OK) {
+      return res.json({ error: "ยังไม่ได้ตั้ง OPENROUTER_API_KEY ในไฟล์ .env" });
+    }
+
+    const r = await callAI([
+      { role: "system", content: FOOD_SYSTEM },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: FOOD_USER },
+          { type: "image_url", image_url: { url: image } }
+        ]
+      }
+    ], { max_tokens: FOOD_MAX_TOKENS });
+
+    if (r.error) return res.json({ error: "AI response invalid: " + r.error });
+
+    let ai;
+    try {
+      ai = parseJSON(r.text);
+    } catch (err) {
+      console.log("JSON PARSE ERROR:", err);
+      ai = { food_name: "Unknown food", calories: 0, protein: 0, carbs: 0, fat: 0, raw: r.text };
+    }
+    res.json(ai);
+  } catch (err) {
+    console.log("SERVER ERROR:", err);
+    res.json({ error: "AI analyze error" });
+  }
+});
+
 /* ======================================
    START SERVER
 ====================================== */
-
-app.listen(PORT, ()=>{
-  console.log("AI server running on port",PORT);
-});
+store.init()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log("AI server running on port", PORT, "· model", AI_MODEL, "· data:", store.kind);
+    });
+  })
+  .catch((err) => {
+    console.error("❌ เชื่อมต่อฐานข้อมูลไม่ได้:", err.message);
+    console.error("   ตรวจ MONGODB_URI ใน .env และ Network Access ใน MongoDB Atlas");
+    process.exit(1);
+  });

@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#FAF5EC">
+<meta name="theme-color" content="#FAFBF8">
 <title>AI Personalized Meal Planner</title>
-<link rel="preload" href="/fonts/ibm-plex-sans-thai-looped-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/noto-serif-thai-thai-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <link rel="stylesheet" href="style.css">
@@ -59,16 +59,22 @@
 
 <!-- LOGIN -->
 <div id="authPage" class="auth-page">
-  <div class="auth-art" aria-hidden="true">
-    <span class="blob blob-a"></span><span class="blob blob-b"></span><span class="blob blob-c"></span>
+  <div class="auth-photo" aria-hidden="true">
+    <p class="auth-photo-cap">กินให้พอดี<br>วางแผนให้ง่าย</p>
   </div>
   <div class="auth-card">
     <div class="brand">
       <span class="brand-mark"><svg class="ico"><use href="#i-chef-hat"/></svg></span>
-      <span class="brand-name">ครัวของฉัน</span>
+      <span class="brand-name">Meal Planner</span>
     </div>
-    <h2>กินดี บันทึกง่าย</h2>
-    <p class="auth-lede">ถ่ายรูปอาหาร ให้ AI ช่วยนับแคลอรี และดูความคืบหน้าของคุณในทุกวัน</p>
+    <h2>เข้าสู่ระบบ</h2>
+    <p class="auth-lede">บันทึกอาหารและวางแผนมื้อตามเป้าหมายของคุณ</p>
+
+    <a class="btn btn-google" href="/auth/google">
+      <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 9 0 9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+      เข้าสู่ระบบด้วย Google
+    </a>
+    <div class="or-line"><span>หรือ</span></div>
 
     <label class="field"><span>ชื่อผู้ใช้</span>
       <input id="username" placeholder="Username" autocomplete="username">
@@ -79,22 +85,27 @@
     </label>
 
     <button class="btn btn-primary" onclick="login()">เข้าสู่ระบบ</button>
-    <button class="btn btn-ghost" onclick="showRegister()">ยังไม่มีบัญชี? สมัครสมาชิก</button>
+    <button class="btn btn-ghost" onclick="showRegister()">สมัครสมาชิก</button>
   </div>
 </div>
 
 <!-- REGISTER -->
 <div id="registerPage" class="auth-page" style="display:none;">
-  <div class="auth-art" aria-hidden="true">
-    <span class="blob blob-a"></span><span class="blob blob-b"></span><span class="blob blob-c"></span>
+  <div class="auth-photo" aria-hidden="true">
+    <p class="auth-photo-cap">กินให้พอดี<br>วางแผนให้ง่าย</p>
   </div>
   <div class="auth-card">
     <div class="brand">
       <span class="brand-mark"><svg class="ico"><use href="#i-chef-hat"/></svg></span>
-      <span class="brand-name">ครัวของฉัน</span>
+      <span class="brand-name">Meal Planner</span>
     </div>
     <h2>สร้างบัญชีใหม่</h2>
-    <p class="auth-lede">ใช้เวลาไม่ถึงนาที แล้วเริ่มบันทึกมื้อแรกได้เลย</p>
+
+    <a class="btn btn-google" href="/auth/google">
+      <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 9 0 9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+      สมัครด้วย Google
+    </a>
+    <div class="or-line"><span>หรือ</span></div>
 
     <label class="field"><span>ชื่อผู้ใช้</span><input id="regUsername" placeholder="Username" autocomplete="username"></label>
     <label class="field"><span>อีเมล</span><input id="regEmail" placeholder="you@email.com" type="email" autocomplete="email"></label>
@@ -103,7 +114,7 @@
       onkeydown="if(event.key==='Enter') submitRegister()"></label>
 
     <button class="btn btn-primary" onclick="submitRegister()">สมัครสมาชิก</button>
-    <button class="btn btn-ghost" onclick="showLogin()">มีบัญชีแล้ว? เข้าสู่ระบบ</button>
+    <button class="btn btn-ghost" onclick="showLogin()">มีบัญชีแล้ว เข้าสู่ระบบ</button>
   </div>
 </div>
 
@@ -137,7 +148,7 @@
 <nav class="bottom" aria-label="เมนูหลัก">
   <div class="side-brand">
     <span class="brand-mark"><svg class="ico"><use href="#i-chef-hat"/></svg></span>
-    <span class="brand-name">ครัวของฉัน</span>
+    <span class="brand-name">Meal Planner</span>
   </div>
   <button data-page="dashboard" class="nav-btn active" onclick="showPage('dashboard')"><svg class="ico"><use href="#i-house"/></svg><span>แดชบอร์ด</span></button>
   <button data-page="diary" class="nav-btn" onclick="showPage('diary')"><svg class="ico"><use href="#i-notebook-pen"/></svg><span>ไดอารี่</span></button>
@@ -157,6 +168,14 @@
 
 <section id="dashboard" class="page active">
 
+<div class="hello-banner">
+  <div>
+    <small>สวัสดี</small>
+    <b id="helloName">ยินดีต้อนรับ</b>
+    <p id="helloLine">วันนี้กินอะไรดี</p>
+  </div>
+</div>
+
 <div class="card card-hero">
   <div class="card-header">
     <h3>แคลอรีวันนี้</h3>
@@ -169,7 +188,7 @@
       <svg width="180" height="180" viewBox="0 0 180 180">
         <circle class="ring-track" cx="90" cy="90" r="75" stroke-width="14" fill="none"/>
         <circle id="calRing" cx="90" cy="90" r="75"
-          stroke="var(--tomato)" stroke-width="14"
+          stroke="var(--accent)" stroke-width="14"
           fill="none" stroke-linecap="round"
           stroke-dasharray="471" stroke-dashoffset="471"
           transform="rotate(-90 90 90)"/>
@@ -209,6 +228,15 @@
   <div class="dots" hidden>
     <span class="dot active"></span>
   </div>
+</div>
+
+<!-- AI วางแผนมื้อ -->
+<div class="card plan-cta" onclick="openPlan()" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openPlan()">
+  <div class="cta-text">
+    <span class="cta-remain">เหลือวันนี้ <b id="ctaRemain">0</b> kcal</span>
+    <span id="ctaSub">จัดเมนูให้พอดีกับที่เหลือ</span>
+  </div>
+  <span class="cta-btn">วางแผนมื้อ</span>
 </div>
 
 <!-- สถิติบันทึก -->
@@ -292,7 +320,7 @@
           <svg width="160" height="160" viewBox="0 0 160 160">
             <circle class="ring-track" cx="80" cy="80" r="70" stroke-width="12" fill="none"/>
             <circle id="diaryCalRing" cx="80" cy="80" r="70"
-              stroke="var(--tomato)" stroke-width="12"
+              stroke="var(--accent)" stroke-width="12"
               fill="none" stroke-linecap="round"
               stroke-dasharray="440" stroke-dashoffset="440"
               transform="rotate(-90 80 80)"/>
@@ -338,22 +366,30 @@
 
   <div class="card meals-card">
     <h3>มื้ออาหาร</h3>
-    <div class="meal-row">
+    <button class="meal-row" data-meal="breakfast" aria-expanded="false" aria-controls="items-breakfast">
       <span><i class="meal-ico"><svg class="ico"><use href="#i-sunrise"/></svg></i>อาหารเช้า</span>
       <b id="breakfastCal">0 kcal</b>
-    </div>
-    <div class="meal-row">
+      <svg class="ico meal-chev"><use href="#i-chevron-right"/></svg>
+    </button>
+    <div class="meal-items" id="items-breakfast" hidden></div>
+    <button class="meal-row" data-meal="lunch" aria-expanded="false" aria-controls="items-lunch">
       <span><i class="meal-ico"><svg class="ico"><use href="#i-sun"/></svg></i>อาหารกลางวัน</span>
       <b id="lunchCal">0 kcal</b>
-    </div>
-    <div class="meal-row">
+      <svg class="ico meal-chev"><use href="#i-chevron-right"/></svg>
+    </button>
+    <div class="meal-items" id="items-lunch" hidden></div>
+    <button class="meal-row" data-meal="dinner" aria-expanded="false" aria-controls="items-dinner">
       <span><i class="meal-ico"><svg class="ico"><use href="#i-moon"/></svg></i>อาหารเย็น</span>
       <b id="dinnerCal">0 kcal</b>
-    </div>
-    <div class="meal-row">
+      <svg class="ico meal-chev"><use href="#i-chevron-right"/></svg>
+    </button>
+    <div class="meal-items" id="items-dinner" hidden></div>
+    <button class="meal-row" data-meal="snack" aria-expanded="false" aria-controls="items-snack">
       <span><i class="meal-ico"><svg class="ico"><use href="#i-cookie"/></svg></i>อาหารว่าง</span>
       <b id="snackCal">0 kcal</b>
-    </div>
+      <svg class="ico meal-chev"><use href="#i-chevron-right"/></svg>
+    </button>
+    <div class="meal-items" id="items-snack" hidden></div>
     <button class="add-meal" onclick="openFoodPage()"><svg class="ico"><use href="#i-plus"/></svg>เพิ่มอาหาร</button>
   </div>
 
@@ -373,22 +409,26 @@
     <div class="insight-card">
       <div class="icon-circle cal-icon"><svg class="ico"><use href="#i-flame"/></svg></div>
       <div>
-        <div class="insight-label">แคลอรีเฉลี่ย</div>
+        <div class="insight-label">แคลอรีเฉลี่ย 7 วัน</div>
         <div class="insight-value" id="insightAvgCal">0 <small>kcal</small></div>
       </div>
     </div>
     <div class="insight-card">
-      <div class="icon-circle burn-icon"><svg class="ico"><use href="#i-zap"/></svg></div>
+      <div class="icon-circle burn-icon"><svg class="ico"><use href="#i-target"/></svg></div>
       <div>
-        <div class="insight-label">แคลอรีที่เผาผลาญ</div>
-        <div class="insight-value" id="insightBurnCal">0 <small>kcal</small></div>
+        <div class="insight-label">วันที่อยู่ในเป้า</div>
+        <div class="insight-value" id="insightBurnCal">0 <small>/ 7 วัน</small></div>
       </div>
     </div>
   </div>
 
   <div class="card stat-card">
-    <h3>สารอาหารวันนี้</h3>
+    <h3>แคลอรี 7 วันล่าสุด</h3>
+    <p class="sub" id="insightNote">เส้นประคือเป้าหมายต่อวัน</p>
     <div class="chart-wrap"><canvas id="insightsChart"></canvas></div>
+    <div class="chart-legend">
+      <span class="lg-ok">อยู่ในเป้า (±10%)</span><span class="lg-over">เกินเป้า</span><span class="lg-under">ต่ำกว่าเป้า</span>
+    </div>
   </div>
 
   <div class="insights-grid">
@@ -398,7 +438,7 @@
       <div class="insight-sub">BMI <span id="insightBMI">21.2</span></div>
     </div>
     <div class="insight-card water-card">
-      <div class="insight-label">ดื่มน้ำเฉลี่ยต่อวัน</div>
+      <div class="insight-label">ดื่มน้ำเฉลี่ย 7 วัน</div>
       <div class="insight-value" id="insightAvgWater">0 <small>มล.</small></div>
       <div class="water-cups-mini" id="insightWaterCups"></div>
     </div>
@@ -410,22 +450,23 @@
     <div class="profile-img"><svg class="ico"><use href="#i-user"/></svg></div>
     <h3><span id="accountName">ผู้ใช้งานทั่วไป</span></h3>
     <div class="sub"><span id="accountEmail">user@example.com</span></div>
+    <div class="profile-stats" id="profileStats"></div>
   </div>
 
   <div class="card account-menu">
+    <div class="menu-item" onclick="openProfile(false)">
+      <span class="menu-icon"><svg class="ico"><use href="#i-user"/></svg></span>
+      <span class="menu-text">โปรไฟล์และเป้าหมายของฉัน</span>
+      <span class="menu-arrow"><svg class="ico"><use href="#i-chevron-right"/></svg></span>
+    </div>
     <div class="menu-item" onclick="document.getElementById('goalPopup').style.display='flex'">
       <span class="menu-icon"><svg class="ico"><use href="#i-target"/></svg></span>
-      <span class="menu-text">แก้ไขเป้าหมายแคลอรี</span>
+      <span class="menu-text">ปรับเป้าหมายเอง</span>
       <span class="menu-arrow"><svg class="ico"><use href="#i-chevron-right"/></svg></span>
     </div>
     <div class="menu-item" onclick="requestNotificationPermission && requestNotificationPermission()">
       <span class="menu-icon"><svg class="ico"><use href="#i-bell"/></svg></span>
       <span class="menu-text">การแจ้งเตือน</span>
-      <span class="menu-arrow"><svg class="ico"><use href="#i-chevron-right"/></svg></span>
-    </div>
-    <div class="menu-item">
-      <span class="menu-icon"><svg class="ico"><use href="#i-settings"/></svg></span>
-      <span class="menu-text">การตั้งค่าทั่วไป</span>
       <span class="menu-arrow"><svg class="ico"><use href="#i-chevron-right"/></svg></span>
     </div>
   </div>
@@ -470,25 +511,25 @@
 
 <div id="quickMenu" class="quick-menu">
   <div class="quick-grid">
+    <div class="quick-item q-plan" onclick="openPlan()">
+      <i><svg class="ico"><use href="#i-chef-hat"/></svg></i>
+      <span>วางแผนมื้อ</span>
+    </div>
     <div class="quick-item q-scan" onclick="openCamera()">
       <i><svg class="ico"><use href="#i-camera"/></svg></i>
       <span>สแกนอาหาร</span>
-      <small>ถ่ายรูปแล้วให้ AI นับแคล</small>
     </div>
     <div class="quick-item q-gallery" onclick="openGallery()">
       <i><svg class="ico"><use href="#i-image"/></svg></i>
       <span>วิเคราะห์จากรูป</span>
-      <small>เลือกรูปจากเครื่อง</small>
     </div>
     <div class="quick-item q-ai" onclick="openAI()">
-      <i><svg class="ico"><use href="#i-sparkles"/></svg></i>
+      <i><svg class="ico"><use href="#i-chef-hat"/></svg></i>
       <span>ถาม AI</span>
-      <small>ปรึกษาเรื่องอาหาร</small>
     </div>
     <div class="quick-item q-quick" onclick="openFoodPage()">
       <i><svg class="ico"><use href="#i-zap"/></svg></i>
       <span>บันทึกด่วน</span>
-      <small>กรอกเองใน 10 วินาที</small>
     </div>
   </div>
 </div>
@@ -503,7 +544,6 @@
     <span class="ai-avatar"><svg class="ico"><use href="#i-chef-hat"/></svg></span>
     <div class="ai-title">
       <h2>ถาม AI</h2>
-      <small>ผู้ช่วยด้านอาหารและโภชนาการ</small>
     </div>
   </div>
 
@@ -595,6 +635,137 @@
   </div>
 </div>
 
+
+<!-- ===== PROFILE PAGE ===== -->
+<div id="profilePage" class="sheet-page">
+  <div class="sheet-top">
+    <button class="icon-btn" id="profileClose" onclick="closeProfile()" aria-label="ปิด"><svg class="ico"><use href="#i-x"/></svg></button>
+    <b>โปรไฟล์ของคุณ</b>
+  </div>
+  <form class="sheet-body profile-form" id="profileForm" onsubmit="event.preventDefault(); saveProfile();">
+    <p class="sheet-lede" id="profileLede">บอกข้อมูลสั้นๆ แล้วเราจะคำนวณแคลอรีและสารอาหารที่เหมาะกับคุณ</p>
+
+    <fieldset>
+      <legend>เพศ</legend>
+      <div class="seg-group">
+        <label class="seg"><input type="radio" name="pfSex" value="male"><span>ชาย</span></label>
+        <label class="seg"><input type="radio" name="pfSex" value="female"><span>หญิง</span></label>
+      </div>
+    </fieldset>
+
+    <div class="row three">
+      <label class="field"><span>อายุ (ปี)</span><input id="pfAge" type="number" inputmode="numeric" min="15" max="80" placeholder="25"></label>
+      <label class="field"><span>ส่วนสูง (ซม.)</span><input id="pfHeight" type="number" inputmode="decimal" min="120" max="220" placeholder="165"></label>
+      <label class="field"><span>น้ำหนัก (กก.)</span><input id="pfWeight" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="60"></label>
+    </div>
+
+    <fieldset>
+      <legend>ระดับกิจกรรม</legend>
+      <div class="opt-list" id="pfActivity"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>เป้าหมาย</legend>
+      <div class="seg-group" id="pfGoal"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>ข้อจำกัดอาหาร <small>(ถ้ามี)</small></legend>
+      <div class="chip-group" id="pfRestrict"></div>
+      <label class="field"><span>อื่นๆ</span><input id="pfNotes" maxlength="120" placeholder="เช่น ไม่กินเผ็ด, แพ้ไข่"></label>
+    </fieldset>
+
+    <div class="profile-preview empty" id="profilePreview" aria-live="polite"></div>
+
+    <p class="form-error" id="profileError" role="alert"></p>
+    <button type="submit" class="btn btn-primary" id="profileSave">บันทึกและเริ่มใช้งาน</button>
+    <p class="fine">คำนวณด้วยสูตร Mifflin-St Jeor เป็นค่าประมาณสำหรับคนสุขภาพดีทั่วไป ถ้ามีโรคประจำตัวควรปรึกษาแพทย์หรือนักโภชนาการ</p>
+  </form>
+</div>
+
+<!-- ===== MEAL PLAN PAGE ===== -->
+<div id="planPage" class="sheet-page">
+  <div class="sheet-top">
+    <button class="icon-btn" onclick="closePlan()" aria-label="ปิด"><svg class="ico"><use href="#i-arrow-left"/></svg></button>
+    <b>แผนมื้อวันนี้</b>
+  </div>
+  <div class="sheet-body">
+    <div class="plan-hero" aria-hidden="true"></div>
+    <div class="plan-summary" id="planSummary"></div>
+    <p class="plan-hint" id="planHint"></p>
+    <div class="chip-group plan-pick" id="planMealPick"></div>
+    <button class="btn btn-primary" id="planGo" onclick="generatePlan()">จัดเมนูให้</button>
+    <div class="plan-result" id="planResult" aria-live="polite"></div>
+  </div>
+</div>
+
+
+<!-- ===== FOOD SCAN RESULT ===== -->
+<div id="scanPage" class="sheet-page" data-state="loading">
+  <div class="sheet-top">
+    <button class="icon-btn" onclick="closeScan()" aria-label="ปิด"><svg class="ico"><use href="#i-x"/></svg></button>
+    <b id="scanTitle">ผลวิเคราะห์อาหาร</b>
+  </div>
+  <div class="sheet-body">
+    <div class="scan-photo">
+      <img id="scanImg" alt="รูปอาหารที่ถ่าย">
+      <div class="scan-overlay" aria-hidden="true"><span class="scan-beam"></span></div>
+    </div>
+
+    <div class="scan-loading" role="status">
+      <p>กำลังวิเคราะห์รูป…</p>
+      <i></i><i></i><i></i>
+    </div>
+
+    <div class="scan-error">
+      <p id="scanError" role="alert"></p>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="manualScan()">กรอกเอง</button>
+        <button class="btn btn-primary" onclick="retryScan()">ลองอีกครั้ง</button>
+      </div>
+    </div>
+
+    <form class="scan-form" onsubmit="event.preventDefault(); saveScan();">
+      <label class="field"><span>ชื่ออาหาร</span><input id="scanName" maxlength="60" placeholder="เช่น ข้าวผัดกะเพราไก่"></label>
+
+      <fieldset>
+        <legend>ปริมาณที่กิน <small>(เทียบกับในรูป)</small></legend>
+        <div class="seg-group" id="scanPortion">
+          <label class="seg"><input type="radio" name="scanPortion" value="0.5"><span>ครึ่งเดียว</span></label>
+          <label class="seg"><input type="radio" name="scanPortion" value="1" checked><span>ทั้งหมด</span></label>
+          <label class="seg"><input type="radio" name="scanPortion" value="1.5"><span>1.5 เท่า</span></label>
+          <label class="seg"><input type="radio" name="scanPortion" value="2"><span>2 เท่า</span></label>
+        </div>
+      </fieldset>
+
+      <div class="scan-nums">
+        <label class="field big"><span>แคลอรี (kcal)</span><input id="scan_calories" type="number" inputmode="numeric" min="0"></label>
+        <label class="field"><span>คาร์บ (g)</span><input id="scan_carbs" type="number" inputmode="numeric" min="0"></label>
+        <label class="field"><span>โปรตีน (g)</span><input id="scan_protein" type="number" inputmode="numeric" min="0"></label>
+        <label class="field"><span>ไขมัน (g)</span><input id="scan_fat" type="number" inputmode="numeric" min="0"></label>
+      </div>
+      <p class="fine">ตัวเลขจาก AI เป็นค่าประมาณ แก้ได้ถ้ารู้ค่าที่แม่นกว่า</p>
+
+      <fieldset>
+        <legend>บันทึกเป็นมื้อ</legend>
+        <div class="seg-group seg-4" id="scanMeal">
+          <label class="seg"><input type="radio" name="scanMeal" value="breakfast"><span>เช้า</span></label>
+          <label class="seg"><input type="radio" name="scanMeal" value="lunch"><span>กลางวัน</span></label>
+          <label class="seg"><input type="radio" name="scanMeal" value="dinner"><span>เย็น</span></label>
+          <label class="seg"><input type="radio" name="scanMeal" value="snack"><span>ว่าง</span></label>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary" id="scanSubmit"><svg class="ico"><use href="#i-plus"/></svg><span>บันทึกลงไดอารี่</span></button>
+    </form>
+  </div>
+</div>
+
 <script src="script.js"></script>
+<script src="nutrition.js"></script>
+<script src="planner.js"></script>
+<script src="scan.js"></script>
+<script src="diary.js"></script>
+<script src="insights.js"></script>
 </body>
 </html>
