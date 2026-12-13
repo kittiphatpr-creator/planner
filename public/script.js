@@ -1300,12 +1300,17 @@ async function sendAI(){
     });
 
     const data = await res.json();
-    // escape ก่อนแปลง markdown: คำตอบจาก AI แสดงตัวหนา/รายการได้ แต่ HTML ที่ AI ส่งมาจะไม่ถูกรัน
-    html = (window.marked ? marked.parse(escapeHTML(data.reply || "")) : escapeHTML(data.reply || ""));
+    if(!res.ok && !data.reply){
+      // เช่น ใช้ AI ครบจำนวนต่อชั่วโมง (429) หรือเซิร์ฟเวอร์มีปัญหา
+      html = escapeHTML(data.error || "AI ตอบไม่ได้ในตอนนี้ ลองใหม่อีกครั้ง");
+    }else{
+      // escape ก่อนแปลง markdown: คำตอบจาก AI แสดงตัวหนา/รายการได้ แต่ HTML ที่ AI ส่งมาจะไม่ถูกรัน
+      html = (window.marked ? marked.parse(escapeHTML(data.reply || "")) : escapeHTML(data.reply || ""));
+    }
 
   }catch(err){
 
-    html = "ติดต่อ AI server ไม่ได้ ลองตรวจว่าเปิด start.bat อยู่";
+    html = "ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่";
 
   }
 
@@ -1944,7 +1949,8 @@ const AUTH_ERRORS = {
   google_cancelled: "ยกเลิกการเข้าสู่ระบบด้วย Google",
   google_state: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองกดใหม่อีกครั้ง",
   google_unverified: "อีเมล Google นี้ยังไม่ได้ยืนยัน",
-  google_failed: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง"
+  google_failed: "เข้าสู่ระบบด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง",
+  rate_limited: "ลองเข้าสู่ระบบด้วย Google บ่อยเกินไป รอประมาณ 15 นาทีแล้วลองใหม่"
 };
 
 async function takeGoogleRedirect(){
@@ -2000,11 +2006,16 @@ async function submitRegister(){
     alert("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
     return;
   }
+  const consent = document.getElementById("regConsent").checked;
+  if(!consent){
+    alert("กรุณาอ่านและติ๊กยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร");
+    return;
+  }
 
   const res = await fetch("/api/register",{
     method:"POST",
     headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({ username, password, email })
+    body: JSON.stringify({ username, password, email, consent })
   });
 
   const data = await res.json();
@@ -2033,7 +2044,7 @@ async function login(){
   if(data.success && data.token){
     afterAuth(data, username);
   }else{
-    alert("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+    alert(data.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
   }
 }
 

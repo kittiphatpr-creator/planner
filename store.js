@@ -64,6 +64,7 @@ function jsonStore(dir) {
   const foodsFile = path.join(__dirname, "supabase", "foods.json");
   let foods = [];
   const userData = (all, u) => (all[u.username] ||= { days: {}, weights: [] });
+  const hits = new Map();
 
   return {
     kind: "json",
@@ -128,6 +129,22 @@ function jsonStore(dir) {
       const u = userData(all, user);
       (u.summaries ||= {})[period + ":" + from] = rec;
       write(dataFile, all);
+    },
+    /** นับครั้งในช่วงเวลา (เก็บในหน่วยความจำ: รีเซ็ตเมื่อปิดเซิร์ฟเวอร์ ใช้ทดสอบในเครื่องพอ) */
+    async hit(key, windowSec) {
+      const start = Math.floor(Date.now() / 1000 / windowSec) * windowSec;
+      const k = key + "@" + start;
+      const n = (hits.get(k) || 0) + 1;
+      hits.set(k, n);
+      if (hits.size > 5000) for (const old of hits.keys()) { if (Number(old.split("@").pop()) < start - 86400) hits.delete(old); }
+      return { hits: n, resetAt: (start + windowSec) * 1000 };
+    },
+    /** ลบบัญชีและข้อมูลทั้งหมดของผู้ใช้ */
+    async deleteUser(user) {
+      save(load().filter((u) => u.username !== user.username));
+      const all = read(dataFile, {});
+      delete all[user.username];
+      write(dataFile, all);
     }
   };
 }
@@ -146,6 +163,7 @@ function supabaseStore(url, key, injectedClient) {
       googleSub: r.google_sub || undefined,
       profile: r.profile || null,
       goals: r.goals || null,
+      consentAt: r.consent_at || undefined,
       sessions: r.sessions || []
     };
   const toRow = (u) => ({
@@ -156,6 +174,7 @@ function supabaseStore(url, key, injectedClient) {
     google_sub: u.googleSub || null,
     profile: u.profile || null,
     goals: u.goals || null,
+    consent_at: u.consentAt || null,
     sessions: u.sessions || []
   });
   /** โยน error ของ Supabase ให้ server.js จับได้ */
@@ -264,6 +283,15 @@ function supabaseStore(url, key, injectedClient) {
         user_id: user.id, period, period_start: from,
         stats_hash: rec.statsHash, content: rec.content, model: rec.model || null, created_at: rec.createdAt
       }, { onConflict: "user_id,period,period_start" }));
+    },
+    async hit(key, windowSec) {
+      const rows = check(await db.rpc("hit_rate_limit", { p_key: String(key), p_window_seconds: windowSec }));
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return { hits: Number(r.hits), resetAt: Date.parse(r.reset_at) };
+    },
+    /** ลบแถวใน users → food_logs / water / weight / summaries ถูกลบตาม (on delete cascade) */
+    async deleteUser(user) {
+      check(await db.from("users").delete().eq("id", user.id));
     }
   };
 }

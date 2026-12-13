@@ -1113,3 +1113,20 @@ button.meal-row:hover{background:var(--surface-2)}
   .summary-entry-btns{min-width:300px}
   .sum-chart{height:240px}
 }
+
+/* ---------- ความเป็นส่วนตัว / ลบบัญชี ---------- */
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;color:var(--ink-2);cursor:pointer}
+.consent input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
+.consent a,.auth-note a{color:var(--accent-ink);font-weight:600}
+.auth-note{margin:-4px 0 0;font-size:12.5px;color:var(--ink-3);text-align:center}
+a.menu-item{color:inherit;text-decoration:none}
+.delete-account-link{
+  display:block;margin:6px auto 28px;padding:10px 14px;border:0;background:none;cursor:pointer;
+  font:inherit;font-size:13.5px;color:#A3401C;text-decoration:underline;text-underline-offset:3px;
+}
+.delete-card p{margin:0 0 10px;line-height:1.6}
+.delete-card .btn{margin-top:8px}
+.btn-danger{background:#B4361A;color:#fff}
+.btn-danger:hover:not(:disabled){background:#962C14}
+.btn-danger:disabled{opacity:.45;cursor:not-allowed}
+.form-error{margin:4px 0 0;min-height:1em;color:#A3401C;font-size:13px}

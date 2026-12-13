@@ -122,6 +122,69 @@ async function requireAuth(req, res, next) {
   }
 }
 
+/* ===========================
+   RATE LIMIT — จำกัดจำนวนครั้งต่อช่วงเวลา
+   ตัวนับเก็บในฐานข้อมูล (บน Vercel แต่ละ request อาจไปคนละเครื่อง เก็บในหน่วยความจำไม่ได้)
+   ถ้าฐานข้อมูลนับไม่ได้ ปล่อยผ่าน (fail open) ไม่ให้แอปใช้ไม่ได้ทั้งหมด
+=========================== */
+const clientIp = (req) => String(req.get("x-real-ip") || req.ip || "unknown").slice(0, 64);
+
+function waitText(sec) {
+  if (sec < 90) return `${sec} วินาที`;
+  if (sec < 5400) return `${Math.ceil(sec / 60)} นาที`;
+  return `${Math.ceil(sec / 3600)} ชั่วโมง`;
+}
+
+/**
+ * @param rules [{ name, windowSec, max, key: (req) => string, message }]
+ *   ทุกกฎต้องผ่าน ถ้าข้อใดเกิน → 429
+ */
+function rateLimit(rules, onLimit) {
+  return async (req, res, next) => {
+    for (const r of rules) {
+      let out;
+      try {
+        out = await store.hit(`${r.name}:${r.key(req)}`, r.windowSec);
+      } catch (err) {
+        console.log("RATE LIMIT ERROR:", err.message);
+        continue;
+      }
+      if (out.hits > r.max) {
+        const retry = Math.max(1, Math.ceil((out.resetAt - Date.now()) / 1000));
+        const msg = `${r.message} ลองใหม่ในอีก ${waitText(retry)}`;
+        res.set("Retry-After", String(retry));
+        if (onLimit) return onLimit(req, res, msg);
+        return res.status(429).json({ error: msg, message: msg, success: false });
+      }
+    }
+    next();
+  };
+}
+
+const byIp = (req) => clientIp(req);
+const byUser = (req) => req.user.username;
+const MIN = 60, HOUR = 3600, DAY = 86400;
+
+const limitLogin = rateLimit([
+  { name: "login-user", windowSec: 15 * MIN, max: 10, message: "ลองเข้าสู่ระบบบ่อยเกินไป",
+    key: (req) => clientIp(req) + "|" + String((req.body || {}).username || "").toLowerCase().slice(0, 60) },
+  { name: "login-ip", windowSec: 15 * MIN, max: 60, key: byIp, message: "มีการเข้าสู่ระบบจากเครือข่ายนี้บ่อยเกินไป" }
+]);
+const limitRegister = rateLimit([
+  { name: "register-ip", windowSec: HOUR, max: 10, key: byIp, message: "สมัครสมาชิกจากเครือข่ายนี้บ่อยเกินไป" }
+]);
+const limitGoogle = rateLimit([
+  { name: "google-ip", windowSec: 15 * MIN, max: 30, key: byIp, message: "ลองเข้าสู่ระบบด้วย Google บ่อยเกินไป" }
+], (req, res) => res.redirect("/#auth_error=rate_limited"));   // เปิดจากลิงก์ในเบราว์เซอร์ → กลับหน้า login พร้อมข้อความ
+/** ใช้หลัง requireAuth: จำกัดต่อบัญชีต่อ endpoint + รวมทุก AI ต่อวัน (ต่อบัญชีและต่อเครือข่าย) */
+function limitAI(name, perHour) {
+  return rateLimit([
+    { name: "ai-" + name, windowSec: HOUR, max: perHour, key: byUser, message: "ใช้ AI ส่วนนี้ครบจำนวนต่อชั่วโมงแล้ว" },
+    { name: "ai-day-user", windowSec: DAY, max: 300, key: byUser, message: "ใช้ AI ครบจำนวนต่อวันของบัญชีนี้แล้ว" },
+    { name: "ai-day-ip", windowSec: DAY, max: 600, key: byIp, message: "ใช้ AI จากเครือข่ายนี้ครบจำนวนต่อวันแล้ว" }
+  ]);
+}
+
 const publicUser = (u) => ({
   username: u.username,
   name: u.name || u.username,
@@ -133,12 +196,15 @@ const publicUser = (u) => ({
 /* ===========================
    REGISTER
 =========================== */
-app.post("/api/register", async (req, res) => {
+app.post("/api/register", limitRegister, async (req, res) => {
   try {
-    const { username, password, email } = req.body || {};
+    const { username, password, email, consent } = req.body || {};
 
     if (!username || !password || !email) {
       return res.json({ message: "กรอกข้อมูลให้ครบ" });
+    }
+    if (consent !== true) {
+      return res.json({ message: "กรุณาอ่านและยอมรับนโยบายความเป็นส่วนตัวก่อนสมัคร" });
     }
     if (String(password).length < 4) {
       return res.json({ message: "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร" });
@@ -154,7 +220,8 @@ app.post("/api/register", async (req, res) => {
     const user = {
       username: String(username).slice(0, 60),
       passwordHash: await bcrypt.hash(String(password), SALT_ROUNDS),
-      email: String(email).slice(0, 120)
+      email: String(email).slice(0, 120),
+      consentAt: new Date().toISOString()      // เวลาที่ยอมรับนโยบายความเป็นส่วนตัว
     };
     const token = issueToken(user);
     try {
@@ -196,7 +263,7 @@ const stateCookie = (req, value, maxAge) =>
   `g_state=${value}; Path=/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` +
   (req.secure ? "; Secure" : "");
 
-app.get("/auth/google", (req, res) => {
+app.get("/auth/google", limitGoogle, (req, res) => {
   if (!googleReady()) return res.redirect("/#auth_error=google_not_configured");
   const state = crypto.randomBytes(16).toString("hex");
   res.setHeader("Set-Cookie", stateCookie(req, state, 600));
@@ -251,7 +318,8 @@ app.get("/auth/google/callback", async (req, res) => {
     const username = "google:" + claims.sub;
     let user = await store.findByUsername(username);
     const isNew = !user;
-    if (isNew) user = { username, googleSub: claims.sub };
+    // ปุ่ม Google มีข้อความแจ้งว่าการเข้าสู่ระบบถือว่ายอมรับนโยบายความเป็นส่วนตัว
+    if (isNew) user = { username, googleSub: claims.sub, consentAt: new Date().toISOString() };
     user.email = String(claims.email || "").slice(0, 120);
     user.name = String(claims.name || claims.email || "ผู้ใช้ Google").slice(0, 80);
     const token = issueToken(user);
@@ -268,7 +336,7 @@ app.get("/auth/google/callback", async (req, res) => {
 /* ===========================
    LOGIN
 =========================== */
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", limitLogin, async (req, res) => {
   try {
     const { username, password } = req.body || {};
     if (!username || !password) return res.json({ success: false });
@@ -364,7 +432,7 @@ function buildContext(user, ctx) {
   return lines.join("\n");
 }
 
-app.post("/api/ai", requireAuth, async (req, res) => {
+app.post("/api/ai", requireAuth, limitAI("chat", 60), async (req, res) => {
   try {
     const message = String((req.body && req.body.message) || "").slice(0, 2000);
     if (!message) return res.json({ reply: "พิมพ์คำถามก่อนนะ" });
@@ -418,7 +486,7 @@ function validatePlan(plan, wantMeals) {
   return { ok: true, meals };
 }
 
-app.post("/api/meal-plan", requireAuth, async (req, res) => {
+app.post("/api/meal-plan", requireAuth, limitAI("plan", 30), async (req, res) => {
   try {
     if (!KEY_OK) return res.status(503).json({ error: NO_KEY_MSG });
 
@@ -499,7 +567,7 @@ ${exclude.length ? "ห้ามใช้เมนูเหล่านี้: "
 /* ======================================
    FOOD IMAGE ANALYSIS
 ====================================== */
-app.post("/api/food-ai", requireAuth, async (req, res) => {
+app.post("/api/food-ai", requireAuth, limitAI("scan", 40), async (req, res) => {
   try {
     const image = req.body.image;
 
@@ -679,6 +747,52 @@ app.put("/api/weights", requireAuth, async (req, res) => {
 });
 
 /* ======================================
+   บัญชี: ดาวน์โหลดข้อมูลของฉัน / ลบบัญชี (สิทธิ์ของเจ้าของข้อมูลตาม PDPA)
+====================================== */
+app.get("/api/account/export", requireAuth, async (req, res) => {
+  try {
+    const today = new Date();
+    const to = new Date(today.getTime() + 2 * 864e5).toISOString().slice(0, 10);
+    const [days, weights] = await Promise.all([
+      store.getDays(req.user, "2000-01-01", to),
+      store.getWeights(req.user)
+    ]);
+    const u = req.user;
+    const data = {
+      exportedAt: today.toISOString(),
+      app: "Meal Planner",
+      account: {
+        username: u.username, name: u.name || u.username, email: u.email || "",
+        signIn: u.googleSub ? "google" : "password", consentAt: u.consentAt || null
+      },
+      profile: u.profile || null,
+      goals: u.goals || null,
+      days,
+      weights
+    };
+    res.setHeader("Content-Disposition", `attachment; filename="meal-planner-data-${today.toISOString().slice(0, 10)}.json"`);
+    res.json(data);
+  } catch (err) {
+    console.log("EXPORT ERROR:", err.message);
+    res.status(500).json({ error: "ดาวน์โหลดข้อมูลไม่สำเร็จ" });
+  }
+});
+
+app.delete("/api/account", requireAuth, async (req, res) => {
+  try {
+    if ((req.body || {}).confirm !== "ลบบัญชี") {
+      return res.status(400).json({ error: "พิมพ์คำว่า ลบบัญชี เพื่อยืนยัน" });
+    }
+    await store.deleteUser(req.user);
+    console.log("ACCOUNT DELETED");   // ไม่ log ชื่อหรืออีเมล
+    res.json({ ok: true });
+  } catch (err) {
+    console.log("DELETE ACCOUNT ERROR:", err.message);
+    res.status(500).json({ error: "ลบบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง" });
+  }
+});
+
+/* ======================================
    สรุปรายสัปดาห์ / รายเดือน
 ====================================== */
 async function buildSummary(user, kind, date, today) {
@@ -722,7 +836,7 @@ const SUMMARY_SYSTEM = `คุณเป็นนักโภชนาการ�
 ไม่วินิจฉัยโรค ไม่แนะนำยาหรืออาหารเสริม
 ตอบเป็น JSON เท่านั้น: {"summary": "สรุป 3-4 ประโยค", "tips": ["คำแนะนำที่ทำได้จริง 1", "คำแนะนำ 2"]}`;
 
-app.post("/api/summary-ai", requireAuth, async (req, res) => {
+app.post("/api/summary-ai", requireAuth, limitAI("summary", 15), async (req, res) => {
   try {
     if (!KEY_OK) return res.status(400).json({ error: "ยังไม่ได้ตั้ง OPENROUTER_API_KEY" });
     const { kind, date, today } = summaryParams(req.body || {});

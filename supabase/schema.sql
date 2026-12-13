@@ -24,6 +24,7 @@ create table if not exists users (
   created_at    timestamptz not null default now()
 );
 create index if not exists users_sessions_idx on users using gin (sessions);
+alter table users add column if not exists consent_at timestamptz;   -- เวลาที่ยอมรับนโยบายความเป็นส่วนตัว
 
 /* ---------- คลังอาหาร ---------- */
 create table if not exists foods (
@@ -175,3 +176,32 @@ create table if not exists summaries (
 );
 alter table summaries enable row level security;
 grant select, insert, update, delete on summaries to service_role;
+
+/* ---------- จำกัดจำนวนครั้ง (กันยิง login / เรียก AI รัวๆ จนเครดิตหมด) ----------
+   นับแบบช่วงเวลาคงที่ (fixed window): key + ต้นช่วง → จำนวนครั้ง */
+create table if not exists rate_limits (
+  key          text not null,
+  window_start timestamptz not null,
+  hits         integer not null default 0,
+  primary key (key, window_start)
+);
+alter table rate_limits enable row level security;
+grant select, insert, update, delete on rate_limits to service_role;
+
+create or replace function hit_rate_limit(p_key text, p_window_seconds integer)
+returns table (hits integer, reset_at timestamptz) language plpgsql as $$
+declare
+  w timestamptz := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  n integer;
+begin
+  insert into rate_limits as r (key, window_start, hits) values (left(p_key, 200), w, 1)
+  on conflict (key, window_start) do update set hits = r.hits + 1
+  returning r.hits into n;
+  -- ล้างแถวเก่าเป็นครั้งคราว ไม่ให้ตารางโตเรื่อยๆ
+  if random() < 0.02 then
+    delete from rate_limits where window_start < now() - interval '2 days';
+  end if;
+  return query select n, w + make_interval(secs => p_window_seconds);
+end $$;
+revoke execute on function hit_rate_limit(text, integer) from public, anon, authenticated;
+grant execute on function hit_rate_limit(text, integer) to service_role;

@@ -12,7 +12,7 @@ const CACHE = "meal-planner-" + VERSION;
 const SHELL = [
   "/", "/style.css", "/manifest.webmanifest",
   "/enhance.js", "/sync.js", "/script.js", "/nutrition.js", "/planner.js", "/scan.js",
-  "/diary.js", "/insights.js", "/foods.js", "/pwa.js", "/summary.js",
+  "/diary.js", "/insights.js", "/foods.js", "/pwa.js", "/summary.js", "/account.js",
   "/vendor/chart.umd.min.js", "/vendor/marked.umd.js", "/vendor/flatpickr.min.js",
   "/vendor/flatpickr.min.css", "/vendor/flatpickr-th.js",
   "/icons/icon-192.png", "/icons/apple-touch-icon.png",
