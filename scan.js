@@ -10,6 +10,31 @@
   let base = null;      // ค่าที่ AI ประเมินสำหรับ 1 ส่วน
   let lastImage = null;
   let editing = null;   // { date, meal, i, item } ตอนแก้รายการเดิมจากไดอารี่
+  let aiOriginal = null; // ค่าที่ AI ตอบมาครั้งแรก เก็บไว้วัดความแม่นยำ (ไม่เปลี่ยนตามที่ผู้ใช้แก้)
+  let foodId = null;     // id เมนูในคลังอาหาร ถ้าผู้ใช้เลือกใช้ค่าจากฐานข้อมูล
+
+  /** กล่อง "เจอในฐานข้อมูล" ใต้รูป */
+  function showMatch(m) {
+    const box = $("scanMatch");
+    if (!box) return;
+    if (!m) { box.hidden = true; return; }
+    box.hidden = false;
+    box.querySelector(".sm-name").textContent = m.name;
+    box.querySelector(".sm-meta").textContent =
+      `${Math.round(m.calories)} kcal ต่อ ${m.serving}` + (m.verified ? "" : " · ค่าประมาณ");
+    box.querySelector("button").onclick = () => useFoodFromDB({ ...m });
+  }
+
+  /** ใช้ค่าจากคลังอาหารแทนค่าที่ AI ประเมิน (เรียกจากกล่องแนะนำหรือช่องค้นหา) */
+  window.useFoodFromDB = function (f) {
+    base = { calories: f.calories, carbs: f.carbs, protein: f.protein, fat: f.fat };
+    foodId = f.id || null;
+    $("scanName").value = f.name;
+    const cur = Number((document.querySelector("#scanPortion input:checked") || {}).value) || 1;
+    setPortion(cur);
+    showMatch(null);
+    if (window.showToast) showToast(`ใช้ค่าของ "${f.name}" จากฐานข้อมูล`, "check");
+  };
 
   function setEditing(on) {
     $("scanPage").classList.toggle("editing", on);
@@ -48,6 +73,9 @@
     $("quickMenu").style.display = "none";
     base = null;
     editing = null;
+    aiOriginal = null;
+    foodId = null;
+    showMatch(null);
     setEditing(false);
     setState("loading");
     $("scanImg").src = image;
@@ -76,7 +104,9 @@
         fat: Number(data.fat) || 0
       };
       $("scanName").value = String(data.food_name || "อาหาร").slice(0, 60);
+      aiOriginal = { food_name: $("scanName").value, ...base };
       setPortion(1);
+      showMatch(data.match || null);
       setState("ready");
     } catch (e) {
       if (e.message === "unauthorized") { closeScan(); return; }
@@ -98,6 +128,9 @@
     editing = { date, meal, i, item };
     setEditing(true);
     base = null;
+    aiOriginal = null;
+    foodId = null;
+    showMatch(null);
     $("scanName").value = item.food_name || item.name || "";
     for (const f of FIELDS) $("scan_" + f).value = Math.round(Number(item[f]) || 0);
     document.querySelector(`#scanMeal input[value="${meal}"]`).checked = true;
@@ -112,6 +145,9 @@
   /** กรอกเอง: ถ้า AI ล้มเหลว ให้เปิดฟอร์มแก้ได้เลยโดยเริ่มจากค่าว่าง */
   window.manualScan = function () {
     base = { calories: 0, carbs: 0, protein: 0, fat: 0 };
+    aiOriginal = null;
+    foodId = null;
+    showMatch(null);
     $("scanName").value = "";
     setPortion(1);
     setState("ready");
@@ -133,15 +169,19 @@
     if (editing) {
       // แก้รายการเดิม: เก็บข้อมูลอื่นไว้ (ที่มา, ค่าเดิมของ AI) แล้วย้ายมื้อถ้าเปลี่ยน
       const updated = { ...editing.item, food_name: name, ...v };
+      if (foodId) updated.food_id = foodId;
       meals[editing.meal].splice(editing.i, 1);
       if (meal === editing.meal) meals[meal].splice(editing.i, 0, updated);
       else meals[meal].push(updated);
     } else {
-      meals[meal].push({
-        food_name: name, amount: portion, unit: "ส่วน", source: "ai-scan",
-        ai: base && base.calories ? { ...base } : null,     // เก็บค่าเดิมของ AI ไว้เทียบความแม่นยำ
+      const item = {
+        food_name: name, amount: portion, unit: "ส่วน",
+        source: aiOriginal ? "ai-scan" : "manual",
+        ai: aiOriginal ? { ...aiOriginal } : null,          // ค่าเดิมของ AI ไว้เทียบความแม่นยำ
         ...v
-      });
+      };
+      if (foodId) item.food_id = foodId;
+      meals[meal].push(item);
     }
     localStorage.setItem("meals_" + date, JSON.stringify(meals));
     const wasEditing = !!editing;

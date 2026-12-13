@@ -5,28 +5,30 @@ const fetch = require("node-fetch");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const path = require("path");
-const Nutrition = require("./nutrition.js");
-const { createStore } = require("./store.js");
+const Nutrition = require("./public/nutrition.js");   // ใช้ไฟล์เดียวกับหน้าเว็บ
+const { createStore, similarity, MEALS } = require("./store.js");
+const Stats = require("./stats.js");
 const { FOOD_SYSTEM, FOOD_USER, FOOD_MAX_TOKENS } = require("./prompts.js");
 
 const app = express();
-app.set("trust proxy", 1); // อยู่หลัง proxy (เช่น Render) จะได้รู้ว่าเป็น https
+app.set("trust proxy", 1); // อยู่หลัง proxy (เช่น Vercel) จะได้รู้ว่าเป็น https
 
 app.use(cors());
 app.use(express.json({ limit: "15mb" })); // รูปอาหารส่งมาเป็น base64
 
 /* ======================================
-   STATIC — เสิร์ฟเฉพาะไฟล์หน้าเว็บ
-   (ไม่เปิดให้โหลด users.json / server.js / .env)
+   STATIC — ไฟล์หน้าเว็บทั้งหมดอยู่ในโฟลเดอร์ public/
+   - บน Vercel: CDN เสิร์ฟ public/ ให้เอง (express.static ถูกข้าม)
+   - ในเครื่อง: express.static ด้านล่างเสิร์ฟให้
+   ไฟล์นอก public/ (users.json, .env, server.js) จึงไม่มีทางถูกเปิดจากเว็บ
 ====================================== */
-const PUBLIC_FILES = ["index.html", "script.js", "style.css", "enhance.js", "nutrition.js", "planner.js", "scan.js", "diary.js", "insights.js"];
-app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
-PUBLIC_FILES.forEach(f =>
-  app.get("/" + f, (req, res) => res.sendFile(path.join(__dirname, f)))
-);
+app.use(express.static(path.join(__dirname, "public"), {
+  setHeaders(res, file) {
+    if (/sw\.js$|\.html$|manifest\.webmanifest$/.test(file)) res.setHeader("Cache-Control", "no-cache");
+    else if (/[\\/](fonts|icons)[\\/]/.test(file)) res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
+  }
+}));
 app.get("/healthz", (req, res) => res.json({ ok: true, data: store.kind }));
-app.use("/fonts", express.static(path.join(__dirname, "fonts"), { maxAge: "30d" }));
-app.use("/img", express.static(path.join(__dirname, "img"), { maxAge: "7d" }));
 
 /* ======================================
    CONFIG
@@ -70,9 +72,27 @@ function parseJSON(text) {
 
 /* ======================================
    USERS + SESSIONS
-   เก็บใน MongoDB ถ้าตั้ง MONGODB_URI ไว้ ไม่งั้นใช้ users.json
+   เก็บใน Supabase ถ้าตั้ง SUPABASE_URL + SUPABASE_SECRET_KEY ไว้ ไม่งั้นใช้ users.json
 ====================================== */
 const store = createStore();
+
+/* เชื่อมฐานข้อมูลครั้งแรกที่มี request (บน Vercel ไม่มีจังหวะ "เปิดเซิร์ฟเวอร์" ให้รอ) */
+let storeReady = null;
+function ensureStore() {
+  if (process.env.VERCEL && store.kind !== "supabase") {
+    return Promise.reject(new Error("บน Vercel ต้องตั้ง SUPABASE_URL และ SUPABASE_SECRET_KEY ใน Environment Variables"));
+  }
+  return (storeReady ||= store.init().catch((e) => { storeReady = null; throw e; }));
+}
+app.use(async (req, res, next) => {
+  try {
+    await ensureStore();
+    next();
+  } catch (err) {
+    console.error("DB NOT READY:", err.message);
+    res.status(503).json({ error: "ฐานข้อมูลยังไม่พร้อม: " + err.message });
+  }
+});
 const SALT_ROUNDS = 10;
 const MAX_SESSIONS = 5;
 
@@ -510,6 +530,12 @@ app.post("/api/food-ai", requireAuth, async (req, res) => {
       console.log("JSON PARSE ERROR:", err);
       ai = { food_name: "Unknown food", calories: 0, protein: 0, carbs: 0, fat: 0, raw: r.text };
     }
+    // เทียบชื่อที่ AI ตอบกับคลังอาหาร: ถ้าเจอเมนูที่ตรงพอ ส่งค่าจากฐานข้อมูลไปให้ผู้ใช้เลือกใช้
+    try {
+      if (ai.food_name && ai.food_name !== "Unknown food") ai.match = await bestFoodMatch(ai.food_name);
+    } catch (e) {
+      console.log("FOOD MATCH ERROR:", e.message);
+    }
     res.json(ai);
   } catch (err) {
     console.log("SERVER ERROR:", err);
@@ -518,16 +544,247 @@ app.post("/api/food-ai", requireAuth, async (req, res) => {
 });
 
 /* ======================================
+   คลังอาหาร + บันทึกรายวัน (ซิงก์กับหน้าเว็บ)
+====================================== */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const clampNum = (v, max) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : 0;
+};
+const cleanText = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+const validDate = (d) => DATE_RE.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
+
+/** ทำความสะอาดรายการอาหาร 1 รายการจากหน้าเว็บ */
+function cleanItem(it) {
+  if (!it || typeof it !== "object") return null;
+  const name = cleanText(it.food_name, 200);
+  if (!name) return null;
+  const out = {
+    food_name: name,
+    calories: clampNum(it.calories, 10000),
+    carbs: clampNum(it.carbs, 2000),
+    protein: clampNum(it.protein, 2000),
+    fat: clampNum(it.fat, 2000),
+    source: ["manual", "ai-scan", "ai-plan"].includes(it.source) ? it.source : "manual"
+  };
+  if (it.amount != null && it.amount !== "") out.amount = clampNum(it.amount, 1000);
+  if (it.unit) out.unit = cleanText(it.unit, 30);
+  if (Number.isInteger(it.food_id) && it.food_id > 0) out.food_id = it.food_id;
+  if (it.ai && typeof it.ai === "object") {
+    out.ai = {
+      food_name: cleanText(it.ai.food_name, 200),
+      calories: clampNum(it.ai.calories, 10000),
+      carbs: clampNum(it.ai.carbs, 2000),
+      protein: clampNum(it.ai.protein, 2000),
+      fat: clampNum(it.ai.fat, 2000)
+    };
+  }
+  return out;
+}
+
+function cleanDay(body) {
+  const meals = {};
+  for (const m of MEALS) {
+    const list = Array.isArray(body?.meals?.[m]) ? body.meals[m] : [];
+    meals[m] = list.slice(0, 40).map(cleanItem).filter(Boolean);
+  }
+  return { meals, water: Math.round(clampNum(body?.water, 20000)) };
+}
+
+/** หาเมนูในคลังที่ตรงกับชื่อที่ AI ตอบ (ต้องคล้ายพอ ไม่งั้นไม่แนะนำ) */
+async function bestFoodMatch(name) {
+  const list = await store.searchFoods(name, 5);
+  let best = null, bestScore = 0;
+  for (const f of list) {
+    const names = [f.name, ...(f.aliases || [])];
+    const score = Math.max(...names.map((n) => (n === name ? 1 : similarity(name, n))));
+    if (score > bestScore) { best = f; bestScore = score; }
+  }
+  if (!best || bestScore < 0.55) return null;
+  return {
+    id: best.id, name: best.name, serving: best.serving,
+    calories: Number(best.kcal), carbs: Number(best.carb_g), protein: Number(best.protein_g), fat: Number(best.fat_g),
+    verified: !!best.verified, score: Math.round(bestScore * 100) / 100
+  };
+}
+
+/* ค้นหาเมนูตอนพิมพ์ชื่ออาหาร */
+app.get("/api/foods", requireAuth, async (req, res) => {
+  try {
+    const q = cleanText(req.query.q, 60);
+    if (q.length < 1) return res.json({ foods: [] });
+    const rows = await store.searchFoods(q, 8);
+    res.json({
+      foods: rows.map((f) => ({
+        id: f.id, name: f.name, serving: f.serving, category: f.category,
+        calories: Number(f.kcal), carbs: Number(f.carb_g), protein: Number(f.protein_g), fat: Number(f.fat_g),
+        verified: !!f.verified
+      }))
+    });
+  } catch (err) {
+    console.log("FOODS ERROR:", err.message);
+    res.status(500).json({ error: "ค้นหาอาหารไม่สำเร็จ" });
+  }
+});
+
+/* ดึงบันทึกช่วงวันที่ (สูงสุด 400 วัน) */
+app.get("/api/days", requireAuth, async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    if (!validDate(from) || !validDate(to) || from > to) return res.status(400).json({ error: "วันที่ไม่ถูกต้อง" });
+    if ((Date.parse(to) - Date.parse(from)) / 864e5 > 400) return res.status(400).json({ error: "ช่วงวันที่ยาวเกินไป" });
+    const [days, total] = await Promise.all([store.getDays(req.user, from, to), store.countDays(req.user)]);
+    res.json({ days, total });
+  } catch (err) {
+    console.log("DAYS ERROR:", err.message);
+    res.status(500).json({ error: "โหลดบันทึกไม่สำเร็จ" });
+  }
+});
+
+/* บันทึกทั้งวัน (แทนที่ของเดิมของวันนั้น) */
+app.put("/api/days/:date", requireAuth, async (req, res) => {
+  try {
+    const date = req.params.date;
+    if (!validDate(date)) return res.status(400).json({ error: "วันที่ไม่ถูกต้อง" });
+    await store.putDay(req.user, date, cleanDay(req.body));
+    res.json({ ok: true });
+  } catch (err) {
+    console.log("PUT DAY ERROR:", err.message);
+    res.status(500).json({ error: "บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ" });
+  }
+});
+
+/* ประวัติน้ำหนัก */
+app.get("/api/weights", requireAuth, async (req, res) => {
+  try {
+    res.json({ items: await store.getWeights(req.user) });
+  } catch (err) {
+    console.log("WEIGHTS ERROR:", err.message);
+    res.status(500).json({ error: "โหลดน้ำหนักไม่สำเร็จ" });
+  }
+});
+
+app.put("/api/weights", requireAuth, async (req, res) => {
+  try {
+    const list = (Array.isArray(req.body?.items) ? req.body.items : [])
+      .slice(0, 1000)
+      .map((w) => ({ date: cleanText(w?.date, 30), weight: Number(w?.weight) }))
+      .filter((w) => w.date && w.weight > 0 && w.weight < 500);
+    await store.putWeights(req.user, list);
+    res.json({ ok: true });
+  } catch (err) {
+    console.log("PUT WEIGHTS ERROR:", err.message);
+    res.status(500).json({ error: "บันทึกน้ำหนักไม่สำเร็จ" });
+  }
+});
+
+/* ======================================
+   สรุปรายสัปดาห์ / รายเดือน
+====================================== */
+async function buildSummary(user, kind, date, today) {
+  const range = Stats.periodRange(kind, date);
+  const prev = Stats.previousRange(kind, range.from);
+  const [days, weights] = await Promise.all([store.getDays(user, prev.from, range.to), store.getWeights(user)]);
+  return Stats.computeSummary({
+    kind, days, weights, goals: user.goals || {}, range,
+    prevDays: days, prevRange: prev, today
+  });
+}
+
+function summaryParams(q) {
+  const kind = q.period === "month" ? "month" : "week";
+  const date = validDate(q.date) ? q.date : new Date().toISOString().slice(0, 10);
+  const today = validDate(q.today) ? q.today : date;
+  return { kind, date, today };
+}
+
+/** hash ของตัวเลขที่ส่งให้ AI → ถ้าข้อมูลเปลี่ยน คำสรุปที่เก็บไว้ถือว่าเก่าแล้ว */
+const statsHash = (s) => sha256(JSON.stringify([s.avg, s.daysLogged, s.daysInTarget, s.avgWater, s.weight, s.topFoods, s.goal]));
+
+app.get("/api/summary", requireAuth, async (req, res) => {
+  try {
+    const { kind, date, today } = summaryParams(req.query);
+    const stats = await buildSummary(req.user, kind, date, today);
+    const saved = await store.getSummary(req.user, kind, stats.from);
+    res.json({
+      stats,
+      ai: saved ? { ...saved.content, createdAt: saved.createdAt, stale: saved.statsHash !== statsHash(stats) } : null
+    });
+  } catch (err) {
+    console.log("SUMMARY ERROR:", err.message);
+    res.status(500).json({ error: "สรุปไม่สำเร็จ" });
+  }
+});
+
+const SUMMARY_SYSTEM = `คุณเป็นนักโภชนาการที่เขียนสรุปผลการกินให้ผู้ใช้แอปบันทึกอาหาร
+ตอบเป็นภาษาไทย สุภาพ เป็นกันเอง ไม่ตัดสิน ไม่ใช้อีโมจิ
+ใช้เฉพาะตัวเลขที่ให้มา ห้ามแต่งข้อมูลเพิ่ม ถ้าบันทึกน้อยกว่า 3 วันให้บอกว่าข้อมูลยังน้อย
+ไม่วินิจฉัยโรค ไม่แนะนำยาหรืออาหารเสริม
+ตอบเป็น JSON เท่านั้น: {"summary": "สรุป 3-4 ประโยค", "tips": ["คำแนะนำที่ทำได้จริง 1", "คำแนะนำ 2"]}`;
+
+app.post("/api/summary-ai", requireAuth, async (req, res) => {
+  try {
+    if (!KEY_OK) return res.status(400).json({ error: "ยังไม่ได้ตั้ง OPENROUTER_API_KEY" });
+    const { kind, date, today } = summaryParams(req.body || {});
+    const stats = await buildSummary(req.user, kind, date, today);
+    if (!stats.daysLogged) return res.status(400).json({ error: "ช่วงนี้ยังไม่มีบันทึกอาหาร" });
+
+    const hash = statsHash(stats);
+    const saved = await store.getSummary(req.user, kind, stats.from);
+    if (saved && saved.statsHash === hash) return res.json({ ...saved.content, createdAt: saved.createdAt, cached: true });
+
+    // ส่งเฉพาะตัวเลขสรุป ไม่ส่งชื่อ/อีเมลผู้ใช้
+    const p = req.user.profile || {};
+    const facts = {
+      ช่วง: kind === "week" ? "สัปดาห์" : "เดือน", ตั้งแต่: stats.from, ถึง: stats.to,
+      เป้าหมายผู้ใช้: (Nutrition.GOALS[p.goal] || {}).label || null,
+      ข้อจำกัดอาหาร: (p.restrictions || []).map((r) => Nutrition.RESTRICTIONS[r] || r),
+      จำนวนวันในช่วงที่ผ่านมาแล้ว: stats.daysElapsed, วันที่บันทึกอาหาร: stats.daysLogged,
+      วันที่แคลอรีอยู่ในเป้า: stats.daysInTarget, วันที่เกินเป้า: stats.daysOver,
+      เป้าต่อวัน: stats.goal, เฉลี่ยต่อวันที่บันทึก: stats.avg,
+      น้ำเฉลี่ยมล: stats.avgWater, น้ำหนัก: stats.weight,
+      เมนูที่กินบ่อย: stats.topFoods, สัดส่วนแคลอรีต่อมื้อเปอร์เซ็นต์: stats.mealShare,
+      ช่วงก่อนหน้า: stats.previous
+    };
+    const r = await callAI([
+      { role: "system", content: SUMMARY_SYSTEM },
+      { role: "user", content: JSON.stringify(facts) }
+    ], { response_format: { type: "json_object" }, temperature: 0.5, max_tokens: 500 });
+    if (r.error) return res.status(502).json({ error: "AI API error: " + r.error });
+
+    let out;
+    try { out = parseJSON(r.text); } catch { return res.status(502).json({ error: "AI ตอบรูปแบบไม่ถูกต้อง ลองใหม่อีกครั้ง" }); }
+    const content = {
+      summary: cleanText(out.summary, 1200),
+      tips: (Array.isArray(out.tips) ? out.tips : []).slice(0, 3).map((t) => cleanText(t, 300)).filter(Boolean)
+    };
+    if (!content.summary) return res.status(502).json({ error: "AI ไม่ได้ส่งคำสรุปกลับมา ลองใหม่อีกครั้ง" });
+    const createdAt = new Date().toISOString();
+    await store.putSummary(req.user, kind, stats.from, { statsHash: hash, content, model: AI_MODEL, createdAt });
+    res.json({ ...content, createdAt });
+  } catch (err) {
+    console.log("SUMMARY AI ERROR:", err.message);
+    res.status(500).json({ error: "สรุปไม่สำเร็จ: " + err.message });
+  }
+});
+
+/* ======================================
    START SERVER
 ====================================== */
-store.init()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log("AI server running on port", PORT, "· model", AI_MODEL, "· data:", store.kind);
+// รันด้วย `node server.js` / start.bat → เปิดพอร์ตเอง
+// บน Vercel → Vercel import ไฟล์นี้แล้วใช้ app ที่ export ไว้
+if (require.main === module) {
+  ensureStore()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log("AI server running on port", PORT, "· model", AI_MODEL, "· data:", store.kind);
+      });
+    })
+    .catch((err) => {
+      console.error("❌ เชื่อมต่อฐานข้อมูลไม่ได้:", err.message);
+      console.error("   ตรวจ SUPABASE_URL / SUPABASE_SECRET_KEY ใน .env และรัน supabase/schema.sql ใน SQL Editor แล้วหรือยัง");
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("❌ เชื่อมต่อฐานข้อมูลไม่ได้:", err.message);
-    console.error("   ตรวจ MONGODB_URI ใน .env และ Network Access ใน MongoDB Atlas");
-    process.exit(1);
-  });
+}
+
+module.exports = app;

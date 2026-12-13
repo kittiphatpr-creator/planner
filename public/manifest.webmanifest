@@ -1,0 +1,22 @@
+{
+  "name": "Meal Planner — วางแผนมื้ออาหาร",
+  "short_name": "Meal Planner",
+  "description": "บันทึกอาหาร สแกนรูปด้วย AI และวางแผนมื้อตามเป้าหมายของคุณ",
+  "lang": "th",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAFBF8",
+  "theme_color": "#FAFBF8",
+  "categories": ["health", "food", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "สแกนอาหาร", "short_name": "สแกน", "url": "/?action=scan", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "วางแผนมื้อ", "short_name": "แผนมื้อ", "url": "/?action=plan", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

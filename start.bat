@@ -15,7 +15,7 @@ echo Checking dependencies...
 call npm install --no-audit --no-fund --loglevel=error
 if errorlevel 1 ( echo [!] npm install failed & pause & exit /b 1 )
 
-if not exist img\login.jpg (
+if not exist public\img\login.jpg (
   echo Downloading food photos...
   node tools\get-images.js
 )

@@ -1506,10 +1506,14 @@ function saveFood(){
   const mealName = {breakfast:"อาหารเช้า", lunch:"อาหารกลางวัน", dinner:"อาหารเย็น", snack:"อาหารว่าง"}[meal];
 
   const meals = getFoodData(selectedDate);
-  meals[meal].push({
-    food_name: name, amount, unit,
+  const item = {
+    food_name: name, amount, unit, source: "manual",
     calories: cal, carbs: carb, protein, fat
-  });
+  };
+  // เลือกเมนูจากคลังอาหาร → เก็บ id ไว้ด้วย
+  const nameEl = document.getElementById("foodName");
+  if(nameEl.dataset.foodId) item.food_id = Number(nameEl.dataset.foodId);
+  meals[meal].push(item);
   localStorage.setItem("meals_" + selectedDate, JSON.stringify(meals));
 
   recordFood();
@@ -1921,6 +1925,7 @@ function afterAuth(data, username){
   localStorage.setItem("currentEmail", data.email || "");
   startApp();
   handleUser(data.user);
+  if(window.syncNow) syncNow();
 }
 
 /** ใช้โปรไฟล์จาก server: มีแล้ว → ใช้เป้า, ยังไม่มี → เปิดหน้าตั้งค่าโปรไฟล์ */
@@ -1973,7 +1978,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     startApp();
     try{
       const res = await authFetch("/api/profile");
-      if(res.ok) handleUser(await res.json(), true);
+      if(res.ok){
+        handleUser(await res.json(), true);
+        if(window.syncNow) syncNow();
+      }
     }catch(e){ /* ออฟไลน์ หรือ token หมดอายุ (authFetch จัดการแล้ว) */ }
   }else{
     endSession(); // บัญชีจากเวอร์ชันเก่าที่ยังไม่มี token ต้อง login ใหม่
@@ -2050,7 +2058,11 @@ function showLogin(){
 
 // logout — ข้อมูลอาหาร/น้ำ/น้ำหนักเก็บอยู่ในเครื่องนี้ จึงล้างทิ้งเพื่อไม่ให้ปนกับบัญชีถัดไป
 async function logout(){
-  if(!confirm("ออกจากระบบ? ข้อมูลที่บันทึกในเครื่องนี้จะถูกล้าง")) return;
+  if(!confirm("ออกจากระบบ?")) return;
+  // ส่งบันทึกที่ค้างขึ้นเซิร์ฟเวอร์ก่อน เพราะข้อมูลในเครื่องจะถูกล้าง
+  if(window.syncFlush && !(await syncFlush())){
+    if(!confirm("ยังส่งบันทึกบางวันขึ้นเซิร์ฟเวอร์ไม่สำเร็จ (อาจออฟไลน์อยู่) ถ้าออกตอนนี้บันทึกนั้นจะหายไป ออกจากระบบต่อ?")) return;
+  }
   try{ await authFetch("/api/logout", { method:"POST" }); }catch(e){}
   localStorage.clear();
   location.reload();

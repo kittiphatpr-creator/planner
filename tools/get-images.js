@@ -1,6 +1,6 @@
 /* =========================================================
-   tools/get-images.js — โหลดรูปอาหารฟรีจาก Unsplash มาเก็บไว้ที่ img/
-   ใช้ครั้งเดียว: node tools/get-images.js   (start.bat เรียกให้อัตโนมัติ)
+   tools/get-images.js — โหลดรูปอาหารฟรีจาก Unsplash มาเก็บไว้ที่ public/img/
+   ใช้ครั้งเดียว: node tools/get-images.js   (start.bat และ Vercel เรียกให้อัตโนมัติ)
    รูปทั้งหมดใช้ได้ฟรีตาม Unsplash License (https://unsplash.com/license)
 ========================================================= */
 const fs = require("fs");
@@ -17,8 +17,15 @@ const IMAGES = {
   "snack.jpg":     "ErG9KJUoSME"  // ผลไม้กับซีเรียล
 };
 
-const dir = path.join(__dirname, "..", "img");
+const dir = path.join(__dirname, "..", "public", "img");
 fs.mkdirSync(dir, { recursive: true });
+
+// รุ่นก่อนเก็บรูปไว้ที่ img/ (นอก public) → ย้ายมาให้ ไม่ต้องโหลดใหม่
+const oldDir = path.join(__dirname, "..", "img");
+for (const file of fs.existsSync(oldDir) ? fs.readdirSync(oldDir) : []) {
+  const to = path.join(dir, file);
+  if (!fs.existsSync(to)) fs.copyFileSync(path.join(oldDir, file), to);
+}
 
 (async () => {
   let ok = 0;

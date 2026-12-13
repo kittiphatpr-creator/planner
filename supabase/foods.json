@@ -1,0 +1,1121 @@
+[
+{
+"name": "ข้าวผัดกะเพราไก่ไข่ดาว",
+"aliases": [
+"กะเพราไก่ไข่ดาว",
+"ข้าวกะเพราไก่ไข่ดาว",
+"กะเพราไข่ดาว"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 350.0,
+"kcal": 630.0,
+"carb_g": 72.5,
+"protein_g": 29.9,
+"fat_g": 24.5
+},
+{
+"name": "ข้าวผัดกะเพราไก่",
+"aliases": [
+"กะเพราไก่",
+"ข้าวกะเพราไก่"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 550.0,
+"carb_g": 71.5,
+"protein_g": 28.9,
+"fat_g": 16.5
+},
+{
+"name": "ข้าวผัดกะเพราหมูสับ",
+"aliases": [
+"กะเพราหมู",
+"ข้าวกะเพราหมูสับ"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 580.0,
+"carb_g": 72.5,
+"protein_g": 26.1,
+"fat_g": 20.6
+},
+{
+"name": "ข้าวผัดกะเพราหมูกรอบ",
+"aliases": [
+"กะเพราหมูกรอบ"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 700.0,
+"carb_g": 73.5,
+"protein_g": 24.5,
+"fat_g": 34.2
+},
+{
+"name": "ข้าวผัดหมู",
+"aliases": [
+"ข้าวผัด"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 560.0,
+"carb_g": 77.0,
+"protein_g": 19.6,
+"fat_g": 19.3
+},
+{
+"name": "ข้าวผัดกุ้ง",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 540.0,
+"carb_g": 77.0,
+"protein_g": 21.6,
+"fat_g": 16.2
+},
+{
+"name": "ข้าวผัดปู",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 520.0,
+"carb_g": 75.4,
+"protein_g": 20.8,
+"fat_g": 15.0
+},
+{
+"name": "ข้าวมันไก่",
+"aliases": [
+"ข้าวมันไก่ต้ม"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 600.0,
+"carb_g": 78.0,
+"protein_g": 27.0,
+"fat_g": 20.0
+},
+{
+"name": "ข้าวมันไก่ทอด",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 700.0,
+"carb_g": 78.8,
+"protein_g": 28.0,
+"fat_g": 30.3
+},
+{
+"name": "ข้าวขาหมู",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 690.0,
+"carb_g": 74.2,
+"protein_g": 27.6,
+"fat_g": 31.4
+},
+{
+"name": "ข้าวหมูแดง",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 540.0,
+"carb_g": 81.0,
+"protein_g": 24.3,
+"fat_g": 13.2
+},
+{
+"name": "ข้าวหมูกรอบ",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 650.0,
+"carb_g": 74.8,
+"protein_g": 22.8,
+"fat_g": 28.9
+},
+{
+"name": "ข้าวไข่เจียว",
+"aliases": [
+"ไข่เจียวราดข้าว"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 250.0,
+"kcal": 500.0,
+"carb_g": 56.2,
+"protein_g": 15.0,
+"fat_g": 23.9
+},
+{
+"name": "ข้าวไข่เจียวหมูสับ",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 270.0,
+"kcal": 580.0,
+"carb_g": 58.0,
+"protein_g": 23.2,
+"fat_g": 28.4
+},
+{
+"name": "ข้าวหน้าเป็ด",
+"aliases": [
+"ข้าวเป็ดย่าง"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 320.0,
+"kcal": 560.0,
+"carb_g": 70.0,
+"protein_g": 28.0,
+"fat_g": 18.7
+},
+{
+"name": "ข้าวราดแกงเขียวหวานไก่",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 350.0,
+"kcal": 560.0,
+"carb_g": 70.0,
+"protein_g": 21.0,
+"fat_g": 21.8
+},
+{
+"name": "ข้าวผัดพริกแกงหมู",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 580.0,
+"carb_g": 69.6,
+"protein_g": 24.6,
+"fat_g": 22.6
+},
+{
+"name": "ข้าวคลุกกะปิ",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 550.0,
+"carb_g": 77.0,
+"protein_g": 19.2,
+"fat_g": 18.3
+},
+{
+"name": "ข้าวหมูทอดกระเทียม",
+"aliases": [
+"หมูทอดกระเทียม"
+],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 600.0,
+"carb_g": 72.0,
+"protein_g": 27.0,
+"fat_g": 22.7
+},
+{
+"name": "ข้าวไข่ข้นกุ้ง",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 520.0,
+"carb_g": 65.0,
+"protein_g": 23.4,
+"fat_g": 18.5
+},
+{
+"name": "ข้าวต้มหมู",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 ชาม",
+"serving_g": 400.0,
+"kcal": 230.0,
+"carb_g": 31.6,
+"protein_g": 14.4,
+"fat_g": 5.1
+},
+{
+"name": "ข้าวต้มกุ้ง",
+"aliases": [],
+"category": "จานเดียว",
+"serving": "1 ชาม",
+"serving_g": 400.0,
+"kcal": 220.0,
+"carb_g": 31.9,
+"protein_g": 15.4,
+"fat_g": 3.4
+},
+{
+"name": "โจ๊กหมู",
+"aliases": [
+"โจ๊กหมูใส่ไข่"
+],
+"category": "จานเดียว",
+"serving": "1 ชาม",
+"serving_g": 400.0,
+"kcal": 250.0,
+"carb_g": 35.0,
+"protein_g": 13.8,
+"fat_g": 6.1
+},
+{
+"name": "ผัดไทยกุ้งสด",
+"aliases": [
+"ผัดไทย",
+"ผัดไทกุ้ง"
+],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 545.0,
+"carb_g": 74.9,
+"protein_g": 17.7,
+"fat_g": 19.4
+},
+{
+"name": "ผัดไทยใส่ไข่",
+"aliases": [],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 560.0,
+"carb_g": 75.6,
+"protein_g": 16.8,
+"fat_g": 21.2
+},
+{
+"name": "ผัดซีอิ๊วหมู",
+"aliases": [
+"ผัดซีอิ๊ว"
+],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 680.0,
+"carb_g": 88.4,
+"protein_g": 20.4,
+"fat_g": 27.2
+},
+{
+"name": "ราดหน้าหมู",
+"aliases": [
+"ราดหน้า"
+],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 400.0,
+"kcal": 400.0,
+"carb_g": 58.0,
+"protein_g": 15.0,
+"fat_g": 12.0
+},
+{
+"name": "ผัดขี้เมาเส้นใหญ่",
+"aliases": [
+"เส้นใหญ่ผัดขี้เมา"
+],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 570.0,
+"carb_g": 71.2,
+"protein_g": 19.9,
+"fat_g": 22.8
+},
+{
+"name": "ก๋วยเตี๋ยวเส้นเล็กน้ำใสหมู",
+"aliases": [
+"ก๋วยเตี๋ยวน้ำใส",
+"ก๋วยเตี๋ยวหมู"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 320.0,
+"carb_g": 44.0,
+"protein_g": 17.6,
+"fat_g": 8.2
+},
+{
+"name": "ก๋วยเตี๋ยวต้มยำหมู",
+"aliases": [
+"ก๋วยเตี๋ยวต้มยำ"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 380.0,
+"carb_g": 47.5,
+"protein_g": 19.0,
+"fat_g": 12.7
+},
+{
+"name": "ก๋วยเตี๋ยวเรือ",
+"aliases": [],
+"category": "เส้น",
+"serving": "1 ชามเล็ก",
+"serving_g": 250.0,
+"kcal": 200.0,
+"carb_g": 25.0,
+"protein_g": 10.0,
+"fat_g": 6.7
+},
+{
+"name": "เย็นตาโฟ",
+"aliases": [],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 350.0,
+"carb_g": 48.1,
+"protein_g": 15.8,
+"fat_g": 10.5
+},
+{
+"name": "บะหมี่หมูแดงเกี๊ยว",
+"aliases": [
+"บะหมี่เกี๊ยว",
+"บะหมี่หมูแดง"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 420.0,
+"carb_g": 57.8,
+"protein_g": 21.0,
+"fat_g": 11.7
+},
+{
+"name": "ก๋วยเตี๋ยวไก่ตุ๋น",
+"aliases": [],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 330.0,
+"carb_g": 41.2,
+"protein_g": 23.1,
+"fat_g": 8.1
+},
+{
+"name": "ข้าวซอยไก่",
+"aliases": [
+"ข้าวซอย"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 450.0,
+"kcal": 560.0,
+"carb_g": 56.0,
+"protein_g": 23.8,
+"fat_g": 26.8
+},
+{
+"name": "ขนมจีนน้ำยา",
+"aliases": [
+"ขนมจีน"
+],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 350.0,
+"kcal": 420.0,
+"carb_g": 57.8,
+"protein_g": 15.8,
+"fat_g": 14.0
+},
+{
+"name": "สุกี้น้ำ",
+"aliases": [
+"สุกี้"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 500.0,
+"kcal": 330.0,
+"carb_g": 37.1,
+"protein_g": 20.6,
+"fat_g": 11.0
+},
+{
+"name": "สุกี้แห้ง",
+"aliases": [],
+"category": "เส้น",
+"serving": "1 จาน",
+"serving_g": 350.0,
+"kcal": 400.0,
+"carb_g": 40.0,
+"protein_g": 22.0,
+"fat_g": 16.9
+},
+{
+"name": "มาม่าต้มยำใส่ไข่",
+"aliases": [
+"บะหมี่กึ่งสำเร็จรูป"
+],
+"category": "เส้น",
+"serving": "1 ชาม",
+"serving_g": 400.0,
+"kcal": 450.0,
+"carb_g": 54.0,
+"protein_g": 14.6,
+"fat_g": 19.5
+},
+{
+"name": "ส้มตำไทย",
+"aliases": [
+"ส้มตำ",
+"ตำไทย"
+],
+"category": "อีสาน",
+"serving": "1 จาน",
+"serving_g": 200.0,
+"kcal": 120.0,
+"carb_g": 22.5,
+"protein_g": 3.6,
+"fat_g": 1.7
+},
+{
+"name": "ส้มตำปู",
+"aliases": [
+"ตำปู"
+],
+"category": "อีสาน",
+"serving": "1 จาน",
+"serving_g": 200.0,
+"kcal": 110.0,
+"carb_g": 19.2,
+"protein_g": 3.9,
+"fat_g": 2.0
+},
+{
+"name": "ลาบหมู",
+"aliases": [
+"ลาบ"
+],
+"category": "อีสาน",
+"serving": "1 จาน",
+"serving_g": 150.0,
+"kcal": 200.0,
+"carb_g": 6.0,
+"protein_g": 22.5,
+"fat_g": 9.6
+},
+{
+"name": "น้ำตกหมู",
+"aliases": [
+"หมูน้ำตก"
+],
+"category": "อีสาน",
+"serving": "1 จาน",
+"serving_g": 150.0,
+"kcal": 220.0,
+"carb_g": 5.5,
+"protein_g": 24.8,
+"fat_g": 11.0
+},
+{
+"name": "ไก่ย่าง",
+"aliases": [
+"ไก่ย่างอีสาน"
+],
+"category": "อีสาน",
+"serving": "1 ชิ้น (น่อง)",
+"serving_g": 120.0,
+"kcal": 240.0,
+"carb_g": 1.8,
+"protein_g": 30.0,
+"fat_g": 12.5
+},
+{
+"name": "คอหมูย่าง",
+"aliases": [],
+"category": "อีสาน",
+"serving": "1 จาน",
+"serving_g": 120.0,
+"kcal": 400.0,
+"carb_g": 5.0,
+"protein_g": 25.0,
+"fat_g": 31.1
+},
+{
+"name": "ข้าวเหนียว",
+"aliases": [
+"ข้าวเหนียวนึ่ง"
+],
+"category": "ข้าว",
+"serving": "1 ห่อ",
+"serving_g": 100.0,
+"kcal": 230.0,
+"carb_g": 50.6,
+"protein_g": 4.6,
+"fat_g": 1.0
+},
+{
+"name": "ข้าวสวย",
+"aliases": [
+"ข้าวขาว",
+"ข้าวหอมมะลิ"
+],
+"category": "ข้าว",
+"serving": "1 ทัพพี",
+"serving_g": 60.0,
+"kcal": 80.0,
+"carb_g": 17.8,
+"protein_g": 1.6,
+"fat_g": 0.3
+},
+{
+"name": "ข้าวกล้อง",
+"aliases": [],
+"category": "ข้าว",
+"serving": "1 ทัพพี",
+"serving_g": 60.0,
+"kcal": 80.0,
+"carb_g": 16.8,
+"protein_g": 1.8,
+"fat_g": 0.6
+},
+{
+"name": "ข้าวเหนียวหมูปิ้ง",
+"aliases": [
+"หมูปิ้งข้าวเหนียว"
+],
+"category": "อาหารเช้า",
+"serving": "1 ชุด (หมู 2 ไม้)",
+"serving_g": 160.0,
+"kcal": 420.0,
+"carb_g": 57.8,
+"protein_g": 17.9,
+"fat_g": 13.1
+},
+{
+"name": "หมูปิ้ง",
+"aliases": [],
+"category": "อาหารเช้า",
+"serving": "1 ไม้",
+"serving_g": 40.0,
+"kcal": 90.0,
+"carb_g": 3.4,
+"protein_g": 7.9,
+"fat_g": 5.0
+},
+{
+"name": "ปาท่องโก๋",
+"aliases": [],
+"category": "อาหารเช้า",
+"serving": "1 คู่",
+"serving_g": 30.0,
+"kcal": 140.0,
+"carb_g": 14.0,
+"protein_g": 2.1,
+"fat_g": 8.4
+},
+{
+"name": "ไข่ดาว",
+"aliases": [],
+"category": "ไข่",
+"serving": "1 ฟอง",
+"serving_g": 50.0,
+"kcal": 110.0,
+"carb_g": 0.6,
+"protein_g": 7.2,
+"fat_g": 8.8
+},
+{
+"name": "ไข่เจียว",
+"aliases": [],
+"category": "ไข่",
+"serving": "1 ฟอง",
+"serving_g": 60.0,
+"kcal": 200.0,
+"carb_g": 1.0,
+"protein_g": 10.0,
+"fat_g": 17.3
+},
+{
+"name": "ไข่ต้ม",
+"aliases": [],
+"category": "ไข่",
+"serving": "1 ฟอง",
+"serving_g": 50.0,
+"kcal": 75.0,
+"carb_g": 0.6,
+"protein_g": 6.6,
+"fat_g": 5.2
+},
+{
+"name": "ไข่พะโล้",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 250.0,
+"kcal": 300.0,
+"carb_g": 11.2,
+"protein_g": 22.5,
+"fat_g": 18.3
+},
+{
+"name": "ต้มยำกุ้งน้ำใส",
+"aliases": [
+"ต้มยำกุ้ง"
+],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 300.0,
+"kcal": 120.0,
+"carb_g": 7.5,
+"protein_g": 15.0,
+"fat_g": 3.3
+},
+{
+"name": "ต้มยำกุ้งน้ำข้น",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 300.0,
+"kcal": 250.0,
+"carb_g": 9.4,
+"protein_g": 18.8,
+"fat_g": 15.3
+},
+{
+"name": "ต้มข่าไก่",
+"aliases": [
+"ต้มข่า"
+],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 300.0,
+"kcal": 300.0,
+"carb_g": 9.0,
+"protein_g": 18.8,
+"fat_g": 21.0
+},
+{
+"name": "แกงเขียวหวานไก่",
+"aliases": [
+"แกงเขียวหวาน"
+],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 250.0,
+"kcal": 240.0,
+"carb_g": 9.0,
+"protein_g": 18.0,
+"fat_g": 14.7
+},
+{
+"name": "แกงจืดเต้าหู้หมูสับ",
+"aliases": [
+"แกงจืด"
+],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 300.0,
+"kcal": 120.0,
+"carb_g": 4.5,
+"protein_g": 13.5,
+"fat_g": 5.3
+},
+{
+"name": "แกงส้มผักรวม",
+"aliases": [
+"แกงส้ม"
+],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 300.0,
+"kcal": 100.0,
+"carb_g": 10.0,
+"protein_g": 8.8,
+"fat_g": 2.8
+},
+{
+"name": "พะแนงหมู",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 ถ้วย",
+"serving_g": 200.0,
+"kcal": 350.0,
+"carb_g": 10.5,
+"protein_g": 21.9,
+"fat_g": 24.5
+},
+{
+"name": "ผัดผักบุ้งไฟแดง",
+"aliases": [
+"ผักบุ้งไฟแดง"
+],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 150.0,
+"kcal": 150.0,
+"carb_g": 9.4,
+"protein_g": 5.6,
+"fat_g": 10.0
+},
+{
+"name": "ผัดผักรวม",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 150.0,
+"kcal": 130.0,
+"carb_g": 11.4,
+"protein_g": 4.9,
+"fat_g": 7.2
+},
+{
+"name": "ปลานึ่งมะนาว",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 300.0,
+"kcal": 250.0,
+"carb_g": 6.2,
+"protein_g": 40.6,
+"fat_g": 6.9
+},
+{
+"name": "ปลาทอด",
+"aliases": [
+"ปลาทูทอด"
+],
+"category": "กับข้าว",
+"serving": "1 ตัว",
+"serving_g": 100.0,
+"kcal": 220.0,
+"carb_g": 1.1,
+"protein_g": 24.8,
+"fat_g": 13.0
+},
+{
+"name": "หมูกระเทียม",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 150.0,
+"kcal": 350.0,
+"carb_g": 8.8,
+"protein_g": 26.2,
+"fat_g": 23.3
+},
+{
+"name": "ไก่ผัดเม็ดมะม่วงหิมพานต์",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 180.0,
+"kcal": 380.0,
+"carb_g": 20.9,
+"protein_g": 26.6,
+"fat_g": 21.1
+},
+{
+"name": "ยำวุ้นเส้น",
+"aliases": [],
+"category": "กับข้าว",
+"serving": "1 จาน",
+"serving_g": 200.0,
+"kcal": 240.0,
+"carb_g": 30.0,
+"protein_g": 15.0,
+"fat_g": 6.7
+},
+{
+"name": "อกไก่ย่าง",
+"aliases": [
+"อกไก่"
+],
+"category": "โปรตีน",
+"serving": "1 ชิ้น",
+"serving_g": 100.0,
+"kcal": 165.0,
+"carb_g": 0.0,
+"protein_g": 32.2,
+"fat_g": 4.0
+},
+{
+"name": "หมูสะเต๊ะ",
+"aliases": [
+"สะเต๊ะ"
+],
+"category": "ของทานเล่น",
+"serving": "5 ไม้",
+"serving_g": 100.0,
+"kcal": 300.0,
+"carb_g": 15.0,
+"protein_g": 22.5,
+"fat_g": 16.7
+},
+{
+"name": "ทอดมันปลา",
+"aliases": [
+"ทอดมัน"
+],
+"category": "ของทานเล่น",
+"serving": "5 ชิ้น",
+"serving_g": 100.0,
+"kcal": 250.0,
+"carb_g": 12.5,
+"protein_g": 18.8,
+"fat_g": 13.9
+},
+{
+"name": "เกี๊ยวซ่า",
+"aliases": [],
+"category": "ของทานเล่น",
+"serving": "5 ชิ้น",
+"serving_g": 100.0,
+"kcal": 230.0,
+"carb_g": 23.0,
+"protein_g": 9.8,
+"fat_g": 11.0
+},
+{
+"name": "ลูกชิ้นปิ้ง",
+"aliases": [],
+"category": "ของทานเล่น",
+"serving": "1 ไม้",
+"serving_g": 50.0,
+"kcal": 80.0,
+"carb_g": 4.0,
+"protein_g": 7.0,
+"fat_g": 4.0
+},
+{
+"name": "กล้วยทอด",
+"aliases": [],
+"category": "ของหวาน",
+"serving": "5 ชิ้น",
+"serving_g": 100.0,
+"kcal": 300.0,
+"carb_g": 41.2,
+"protein_g": 2.2,
+"fat_g": 14.0
+},
+{
+"name": "ข้าวเหนียวมะม่วง",
+"aliases": [],
+"category": "ของหวาน",
+"serving": "1 จาน",
+"serving_g": 250.0,
+"kcal": 500.0,
+"carb_g": 87.5,
+"protein_g": 6.2,
+"fat_g": 13.9
+},
+{
+"name": "บัวลอย",
+"aliases": [],
+"category": "ของหวาน",
+"serving": "1 ถ้วย",
+"serving_g": 200.0,
+"kcal": 300.0,
+"carb_g": 45.0,
+"protein_g": 3.0,
+"fat_g": 12.0
+},
+{
+"name": "ลอดช่องน้ำกะทิ",
+"aliases": [
+"ลอดช่อง"
+],
+"category": "ของหวาน",
+"serving": "1 ถ้วย",
+"serving_g": 250.0,
+"kcal": 300.0,
+"carb_g": 46.5,
+"protein_g": 2.2,
+"fat_g": 11.7
+},
+{
+"name": "ขนมครก",
+"aliases": [],
+"category": "ของหวาน",
+"serving": "5 คู่",
+"serving_g": 100.0,
+"kcal": 250.0,
+"carb_g": 34.4,
+"protein_g": 3.1,
+"fat_g": 11.1
+},
+{
+"name": "ชาไทยเย็น",
+"aliases": [
+"ชาเย็น"
+],
+"category": "เครื่องดื่ม",
+"serving": "1 แก้ว",
+"serving_g": 300.0,
+"kcal": 250.0,
+"carb_g": 40.6,
+"protein_g": 3.1,
+"fat_g": 8.3
+},
+{
+"name": "กาแฟเย็น",
+"aliases": [
+"กาแฟเย็นใส่นม"
+],
+"category": "เครื่องดื่ม",
+"serving": "1 แก้ว",
+"serving_g": 300.0,
+"kcal": 220.0,
+"carb_g": 35.8,
+"protein_g": 3.9,
+"fat_g": 6.8
+},
+{
+"name": "นมจืด",
+"aliases": [
+"นมวัว"
+],
+"category": "เครื่องดื่ม",
+"serving": "1 กล่อง",
+"serving_g": 200.0,
+"kcal": 130.0,
+"carb_g": 9.8,
+"protein_g": 7.2,
+"fat_g": 6.9
+},
+{
+"name": "น้ำอัดลม",
+"aliases": [
+"โค้ก"
+],
+"category": "เครื่องดื่ม",
+"serving": "1 กระป๋อง",
+"serving_g": 325.0,
+"kcal": 140.0,
+"carb_g": 35.0,
+"protein_g": 0.0,
+"fat_g": 0.0
+},
+{
+"name": "กล้วยน้ำว้า",
+"aliases": [
+"กล้วย"
+],
+"category": "ผลไม้",
+"serving": "1 ผล",
+"serving_g": 50.0,
+"kcal": 60.0,
+"carb_g": 13.9,
+"protein_g": 0.6,
+"fat_g": 0.2
+},
+{
+"name": "ส้ม",
+"aliases": [
+"ส้มเขียวหวาน"
+],
+"category": "ผลไม้",
+"serving": "1 ผล",
+"serving_g": 100.0,
+"kcal": 45.0,
+"carb_g": 10.1,
+"protein_g": 0.8,
+"fat_g": 0.2
+},
+{
+"name": "แอปเปิ้ล",
+"aliases": [],
+"category": "ผลไม้",
+"serving": "1 ผล",
+"serving_g": 150.0,
+"kcal": 80.0,
+"carb_g": 19.0,
+"protein_g": 0.4,
+"fat_g": 0.3
+},
+{
+"name": "มะม่วงสุก",
+"aliases": [],
+"category": "ผลไม้",
+"serving": "1 ผล",
+"serving_g": 200.0,
+"kcal": 130.0,
+"carb_g": 29.9,
+"protein_g": 1.6,
+"fat_g": 0.4
+},
+{
+"name": "แตงโม",
+"aliases": [],
+"category": "ผลไม้",
+"serving": "6 ชิ้นคำ",
+"serving_g": 150.0,
+"kcal": 45.0,
+"carb_g": 10.1,
+"protein_g": 0.8,
+"fat_g": 0.2
+},
+{
+"name": "ขนมปังโฮลวีท",
+"aliases": [
+"ขนมปัง"
+],
+"category": "อาหารเช้า",
+"serving": "1 แผ่น",
+"serving_g": 30.0,
+"kcal": 80.0,
+"carb_g": 14.0,
+"protein_g": 3.4,
+"fat_g": 1.2
+},
+{
+"name": "ข้าวโอ๊ต",
+"aliases": [
+"โอ๊ตมีล"
+],
+"category": "อาหารเช้า",
+"serving": "1 ถ้วย (สุก)",
+"serving_g": 240.0,
+"kcal": 160.0,
+"carb_g": 27.2,
+"protein_g": 5.6,
+"fat_g": 3.2
+},
+{
+"name": "โยเกิร์ตรสธรรมชาติ",
+"aliases": [
+"โยเกิร์ต"
+],
+"category": "อาหารเช้า",
+"serving": "1 ถ้วย",
+"serving_g": 135.0,
+"kcal": 100.0,
+"carb_g": 10.0,
+"protein_g": 7.5,
+"fat_g": 3.3
+},
+{
+"name": "แซนด์วิชทูน่า",
+"aliases": [],
+"category": "อาหารเช้า",
+"serving": "1 ชิ้น",
+"serving_g": 150.0,
+"kcal": 350.0,
+"carb_g": 35.0,
+"protein_g": 17.5,
+"fat_g": 15.6
+}
+]

@@ -3,17 +3,20 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "eval": "node eval/run.js"
+    "eval": "node eval/run.js",
+    "db:check": "node tools/db-check.js",
+    "db:import-users": "node tools/import-users.js",
+    "vercel-build": "node tools/get-images.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "mongodb": "^7.1.1",
     "node-fetch": "^2.7.0",
     "openai": "^6.29.0"
   },

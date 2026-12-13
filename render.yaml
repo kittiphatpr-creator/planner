@@ -1,5 +1,5 @@
 # Render Blueprint — สร้าง web service จาก repo นี้
-# ค่า secret (OPENROUTER_API_KEY, MONGODB_URI) ใส่ในหน้า Render ตอนสร้าง ไม่ต้องใส่ในไฟล์นี้
+# ค่า secret (OPENROUTER_API_KEY, SUPABASE_*, GOOGLE_*) ใส่ในหน้า Render ตอนสร้าง ไม่ต้องใส่ในไฟล์นี้
 services:
   - type: web
     name: ai-meal-planner
@@ -14,7 +14,9 @@ services:
         value: "22"
       - key: OPENROUTER_API_KEY
         sync: false
-      - key: MONGODB_URI
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false

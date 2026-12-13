@@ -1015,3 +1015,101 @@ button.meal-row:hover{background:var(--surface-2)}
 .chart-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .lg-ok::before{background:var(--accent-bright)}.lg-over::before{background:var(--cinnamon)}.lg-under::before{background:var(--mango)}
 .water-cups-mini span{width:14px;height:20px}
+
+/* ---------- ค้นหาเมนูจากคลังอาหาร ---------- */
+.field.has-suggest{position:relative}
+.food-suggest{
+  position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow-2);
+  max-height:280px;overflow:auto;
+}
+.food-suggest li{display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.food-suggest li:hover,.food-suggest li[aria-selected="true"]{background:var(--accent-soft)}
+.fs-name{font-weight:600;font-size:14.5px}
+.fs-meta{font-size:12.5px;color:var(--ink-3);font-weight:400}
+
+.scan-match{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-sm);
+  background:var(--accent-soft);border:1px solid #BFE3CC;
+}
+.scan-match[hidden]{display:none}
+.scan-match>div{flex:1;display:flex;flex-direction:column;min-width:0}
+.scan-match small{font-size:12px;color:var(--accent-ink)}
+.scan-match .sm-name{font-size:15px}
+.scan-match .sm-meta{font-size:12.5px;color:var(--ink-2)}
+.scan-match .sm-use{flex:none;width:auto;padding:8px 14px;background:var(--surface);color:var(--accent-ink);border:1px solid #BFE3CC}
+
+.sync-state{margin:6px 0 0;font-size:12.5px;color:var(--ink-3)}
+.sync-state:empty{display:none}
+.sync-state::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--accent-bright);vertical-align:1px}
+.sync-state[data-state="offline"]::before{background:var(--mango)}
+
+/* ---------- ติดตั้งแอป (PWA) ---------- */
+.menu-item[hidden]{display:none}
+.ios-install ol{margin:6px 0 4px;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.ios-install li .ico{width:18px;height:18px;vertical-align:-3px;color:var(--accent)}
+/* เปิดจากไอคอนบนหน้าจอ: เว้นแถบสถานะของ iPhone ด้านบน */
+.is-standalone .top{padding-top:calc(14px + env(safe-area-inset-top))}
+
+/* ---------- สรุปรายสัปดาห์ / เดือน ---------- */
+.summary-entry{display:flex;flex-direction:column;gap:12px}
+.summary-entry-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.summary-entry-btns .btn{border:1px solid var(--line);background:var(--surface);color:var(--accent-ink)}
+.summary-entry-btns .btn:hover{background:var(--accent-soft)}
+
+.sum-nav{display:flex;align-items:center;gap:10px}
+.sum-nav b{flex:1;text-align:center;font-family:var(--font-display);font-size:18px}
+.sum-nav .icon-btn:disabled{opacity:.35;cursor:default}
+.sum-nav #sumNext .ico{transform:none}
+.sum-body{display:flex;flex-direction:column;gap:12px}
+.sum-body .card{margin:0}
+.sum-loading{display:flex;flex-direction:column;gap:12px}
+.sum-loading .skeleton{display:block;height:96px;border-radius:var(--radius);
+  background:linear-gradient(90deg,var(--surface-2) 0%,#F8FAF7 50%,var(--surface-2) 100%) 0 0/200% 100%;animation:shimmer 1.3s linear infinite}
+.sum-loading .skeleton.tall{height:220px}
+
+.sum-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sum-kpi{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+.sum-kpi>span{font-size:12.5px;color:var(--ink-2)}
+.sum-kpi>b{font-family:var(--font-display);font-size:26px;line-height:1.2}
+.sum-kpi>b small{font-family:var(--font-body);font-size:13px;font-weight:500;color:var(--ink-2)}
+.sum-kpi>b.muted{color:var(--ink-3)}
+.sum-kpi>small{font-size:12px;color:var(--ink-3)}
+.sum-delta{color:var(--ink-2)!important}
+.sum-chart{height:200px}
+
+.sum-macro{margin-top:12px}
+.sum-macro-top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}
+.sum-macro-top small{color:var(--ink-3);font-weight:400}
+.sum-bar{height:8px;border-radius:99px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+.sum-bar i{display:block;height:100%;border-radius:99px}
+.sum-bar .b-carb{background:var(--mango)}
+.sum-bar .b-pro{background:var(--cinnamon)}
+.sum-bar .b-fat{background:var(--avocado)}
+
+.sum-stack{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px;background:var(--surface-2)}
+.sum-stack-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--ink-2)}
+.sum-stack-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:currentColor}
+.st-breakfast{background:var(--mango)}.sum-stack-legend .st-breakfast{background:none;color:var(--ink-2)}.sum-stack-legend .st-breakfast::before{background:var(--mango)}
+.st-lunch{background:var(--accent-bright)}.sum-stack-legend .st-lunch{background:none}.sum-stack-legend .st-lunch::before{background:var(--accent-bright)}
+.st-dinner{background:var(--cinnamon)}.sum-stack-legend .st-dinner{background:none}.sum-stack-legend .st-dinner::before{background:var(--cinnamon)}
+.st-snack{background:var(--avocado)}.sum-stack-legend .st-snack{background:none}.sum-stack-legend .st-snack::before{background:var(--avocado)}
+.sum-stack-legend b{color:var(--ink);font-weight:600}
+
+.sum-foods{margin:10px 0 0;padding:0;list-style:none;counter-reset:f}
+.sum-foods li{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);counter-increment:f}
+.sum-foods li:last-child{border-bottom:0}
+.sum-foods li::before{content:counter(f);font-family:var(--font-display);font-weight:700;color:var(--ink-3);width:16px}
+.sum-foods span{flex:1;font-weight:500}
+.sum-foods small{color:var(--ink-3);font-size:12.5px;white-space:nowrap}
+
+.sum-ai .btn{margin-top:12px}
+.sum-ai-text{margin:10px 0 0;line-height:1.7}
+.sum-tips{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.sum-empty{text-align:center;padding:28px 18px}
+
+@media (min-width:960px){
+  .summary-entry{flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 18px}
+  .summary-entry-btns{min-width:300px}
+  .sum-chart{height:240px}
+}
